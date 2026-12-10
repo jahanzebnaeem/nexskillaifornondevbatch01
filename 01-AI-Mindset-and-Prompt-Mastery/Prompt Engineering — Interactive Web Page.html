@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering — Interactive Web Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dark:#16182B;
+    --light:#F7F5F0;
+    --alt:#EBE7DD;
+    --accent:#FF6B35;
+    --teal:#1F8A82;
+    --muted:#565F73;
+    --muted-dk:#B9C0D4;
+    --line:#D6D0C4;
+    --card:#FFFDF8;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:var(--dark); }
+  body{ font-family:'Inter',Arial,sans-serif; color:var(--dark); }
+
+  #stage{ position:relative; width:100vw; height:100vh; }
+
+  section.slide{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:7vh 8vw; background:var(--light); color:var(--dark);
+    opacity:0; visibility:hidden; transform:translateX(40px);
+    transition:opacity .35s ease, transform .35s ease, visibility .35s;
+  }
+  section.slide.active{ opacity:1; visibility:visible; transform:translateX(0); z-index:2; }
+  section.slide.dark{ background:var(--dark); color:var(--light); }
+  section.slide.alt{ background:var(--alt); }
+  section.slide.accent{ background:var(--accent); color:#1C1205; }
+
+  .eyebrow{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(13px,1.4vw,16px); font-weight:600; letter-spacing:3px; color:var(--accent); margin:0 0 1.2vh 0; }
+  .accent .eyebrow{ color:#1C1205; }
+
+  h1{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(36px,6.5vw,76px); font-weight:600; line-height:1.05; letter-spacing:-1.5px; margin:0; }
+  h2{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(28px,4.2vw,48px); font-weight:600; line-height:1.12; letter-spacing:-1px; margin:0; }
+  h3{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(17px,1.6vw,21px); font-weight:600; margin:0 0 .6vh 0; }
+
+  .lede{ font-size:clamp(16px,1.7vw,22px); color:var(--muted); line-height:1.45; margin-top:2vh; max-width:70ch; }
+  .dark .lede{ color:var(--muted-dk); }
+  .accent .lede{ color:#4A2A10; }
+
+  .body-txt{ font-size:clamp(14px,1.35vw,18px); color:var(--muted); line-height:1.5; max-width:72ch; margin-top:1.6vh; }
+  .dark .body-txt{ color:var(--muted-dk); }
+  .accent .body-txt{ color:#4A2A10; }
+
+  .byline{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(14px,1.3vw,18px); font-weight:600; letter-spacing:1px; }
+
+  .two{ display:flex; gap:4vw; margin-top:2.4vh; flex-wrap:wrap; }
+  .col{ flex:1; min-width:260px; }
+
+  .cards{ display:flex; gap:1.6vw; margin-top:2.6vh; flex-wrap:wrap; }
+  .card{ flex:1; min-width:220px; background:var(--card); border:2px solid var(--line); border-radius:16px; padding:2.4vh 1.8vw; }
+  .dark .card{ background:#1F2340; border-color:#333A5C; }
+  .alt .card{ background:#FBF9F4; }
+  .card .txt{ font-size:clamp(13px,1.15vw,16px); color:var(--muted); line-height:1.45; }
+  .dark .card .txt{ color:var(--muted-dk); }
+  .card .num{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(28px,3vw,40px); font-weight:600; color:var(--accent); line-height:1; margin-bottom:.8vh; }
+  .card .tag{ font-family:'Space Grotesk',Georgia,serif; font-size:12px; font-weight:600; letter-spacing:2px; color:var(--teal); margin-bottom:.8vh; }
+
+  .steps{ display:flex; flex-direction:column; gap:1.6vh; margin-top:2.4vh; }
+  .step{ display:flex; gap:1.8vw; flex-wrap:wrap; }
+  .step .k{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(14px,1.3vw,18px); font-weight:600; color:var(--accent); width:200px; flex-shrink:0; }
+  .step .v{ font-size:clamp(13px,1.25vw,17px); color:var(--muted); flex:1; line-height:1.45; min-width:220px; }
+  .dark .step .v{ color:var(--muted-dk); }
+
+  .quote{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(32px,5.5vw,62px); font-weight:600; line-height:1.15; letter-spacing:-1px; }
+
+  .prompt{ background:var(--card); border:2px solid var(--line); border-radius:14px; padding:2vh 1.8vw; font-size:clamp(13px,1.25vw,16px); line-height:1.5; color:var(--dark); margin-top:2vh; }
+  .dark .prompt{ background:#1F2340; border-color:#333A5C; color:var(--light); }
+  .prompt .label{ font-family:'Space Grotesk',Georgia,serif; font-size:11px; font-weight:600; letter-spacing:2px; color:var(--teal); margin-bottom:1vh; display:block; }
+
+  ul.list{ font-size:clamp(13px,1.3vw,17px); color:var(--muted); line-height:1.5; margin-top:1.8vh; padding-left:1.6em; }
+  .dark ul.list{ color:var(--muted-dk); }
+  ul.list li{ margin:.5vh 0; }
+
+  .tbl{ font-size:clamp(12px,1.15vw,16px); color:var(--dark); width:100%; margin-top:2.4vh; border-collapse:collapse; }
+  .tbl th,.tbl td{ text-align:left; padding:1vh .8vw; border-bottom:1px solid var(--line); }
+  .dark .tbl th,.dark .tbl td{ border-bottom:1px solid #333A5C; }
+  .tbl th{ font-family:'Space Grotesk',Georgia,serif; font-weight:600; color:var(--accent); }
+  .dark .tbl{ color:var(--light); }
+  .dark .tbl td{ color:var(--muted-dk); }
+
+  .kicker{ font-family:'Space Grotesk',Georgia,serif; font-size:clamp(17px,2vw,26px); font-weight:600; line-height:1.3; margin-top:2.6vh; }
+  .accent .kicker{ color:#1C1205; }
+
+  .note{ font-size:clamp(11px,1vw,13px); color:var(--muted); line-height:1.5; border-top:1px solid var(--line); padding-top:1.4vh; max-width:80ch; }
+  .dark .note{ color:var(--muted-dk); border-top-color:#333A5C; }
+  .accent .note{ color:#4A2A10; border-top-color:rgba(0,0,0,.15); }
+  .alt .note{ border-top-color:#CFC8B8; }
+
+  /* Nav */
+  #nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 28px; background:linear-gradient(transparent, rgba(0,0,0,.18));
+    pointer-events:none;
+  }
+  #nav > *{ pointer-events:auto; }
+  .nav-btn{
+    width:44px; height:44px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,.14); color:#fff; font-size:20px;
+    display:flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(6px); transition:background .2s;
+  }
+  .nav-btn:hover{ background:rgba(255,255,255,.26); }
+  .nav-btn:disabled{ opacity:.25; cursor:default; }
+  .nav-btn:disabled:hover{ background:rgba(255,255,255,.14); }
+
+  #dots{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:center; max-width:60vw; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.28); cursor:pointer; transition:transform .15s, background .15s; flex-shrink:0; }
+  .dot:hover{ background:rgba(255,255,255,.55); }
+  .dot.active{ background:var(--accent); transform:scale(1.5); }
+
+  #counter{ font-family:'Space Grotesk',Georgia,serif; color:rgba(255,255,255,.6); font-size:13px; letter-spacing:1px; min-width:64px; text-align:right; }
+
+  #progress{ position:fixed; top:0; left:0; height:3px; background:var(--accent); z-index:11; transition:width .35s ease; }
+
+  @media (max-width:700px){
+    section.slide{ padding:5vh 6vw 10vh; }
+    #dots{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="stage"></div>
+
+<div id="nav">
+  <button class="nav-btn" id="prevBtn" aria-label="Previous slide">&#8592;</button>
+  <div id="dots"></div>
+  <div style="display:flex; align-items:center; gap:14px;">
+    <span id="counter">1 / 1</span>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">&#8594;</button>
+  </div>
+</div>
+
+<script>
+const slides = [
+{cls:"dark", body:`
+  <p class="eyebrow">THE AI SCALE · FULL COURSE</p>
+  <div>
+    <h1>Prompt<br>Engineering</h1>
+    <p class="lede">From how the models actually work — tokens, context windows, Transformers — to the frameworks that make a prompt reliable. Every concept implemented practically.</p>
+  </div>
+  <p class="byline">Jahanzeb · ChatGPT · Gemini · Claude · Perplexity · NotebookLM</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">WHY THIS MATTERS</p>
+    <h2>Every AI tool starts with a prompt</h2>
+    <p class="lede">Whatever the tool — text, image, video, audio, code — the first thing you do is give it a prompt. Your command over prompts decides what you get back.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><p class="num">1</p><h3>The gate to every tool</h3><p class="txt">You cannot use an AI tool without prompting it. Output quality follows prompt quality — free or paid makes no difference.</p></div>
+    <div class="card"><p class="num">2</p><h3>Good courses cost money</h3><p class="txt">IBM, Google and Microsoft courses are expensive, and the understanding they give matters. It's all covered here.</p></div>
+    <div class="card"><p class="num">3</p><h3>AI can write prompts — so what?</h3><p class="txt">Calculators didn't end arithmetic; Maps didn't end knowing routes. You still need to judge whether an AI-written prompt is right.</p></div>
+  </div>
+  <p class="note">Many ask: can't ChatGPT or Gemini just write the prompt? Of course — but unless you have the idea yourself, how will you know if it's good?</p>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">WHAT THE COURSE COVERS</p>
+    <h2>Technology first, then technique</h2>
+  </div>
+  <div class="two">
+    <div class="col"><h3>Foundations</h3>
+      <ul class="list"><li>Discriminative vs generative AI</li><li>RNN, LSTM and the Transformer</li><li>Attention and contextual understanding</li><li>Tokens and the context window</li></ul>
+    </div>
+    <div class="col"><h3>Technique</h3>
+      <ul class="list"><li>Direct and structured prompting</li><li>Zero-shot, few-shot, chain of thought</li><li>ReAct, Tree of Thoughts, directional stimulus</li><li>Iteration, data extraction and RAG</li></ul>
+    </div>
+  </div>
+  <p class="body-txt">Until you understand the machine's nature, you cannot prompt it well — the same way you only know how to talk to your boss once you know whether they're strict or friendly.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">STAGE ONE</p>
+    <h2>Discriminative AI classifies</h2>
+    <p class="lede">Its job is to sort data into categories. Nothing new is created, so prompt engineering has no role here at all.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><p class="tag">EMAIL</p><h3>Spam or not spam</h3><p class="txt">Your inbox decides which mail is spam. Two buckets, one decision.</p></div>
+    <div class="card"><p class="tag">PHONE</p><h3>Your face or not</h3><p class="txt">Face unlock recognises whether the face is yours.</p></div>
+    <div class="card"><p class="tag">NETFLIX</p><h3>This genre or another</h3><p class="txt">Watch a comedy and the next recommendations follow suit.</p></div>
+  </div>
+  <p class="note">If asked in an interview whether prompting is used in discriminative AI: zero role.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">STAGE TWO</p>
+    <h2>Generative AI creates</h2>
+    <p class="lede">It doesn't just divide things into categories — it produces data that never existed before. This is where prompt engineering becomes crucial.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><p class="tag">TEXT</p><h3>ChatGPT</h3><p class="txt">New writing that wasn't there a moment ago.</p></div>
+    <div class="card"><p class="tag">IMAGE</p><h3>DALL·E</h3><p class="txt">A picture generated from your description.</p></div>
+    <div class="card"><p class="tag">CODE</p><h3>GitHub Copilot</h3><p class="txt">Working code produced from an instruction.</p></div>
+  </div>
+  <p class="kicker">Classification needs no prompt. Creation needs a good one.</p>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">HOW WE GOT HERE</p>
+    <h2>RNN → LSTM → Transformer</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="k">RNN</p><p class="v">Memory was very weak — by the end of a long paragraph it had forgotten the beginning (the vanishing gradient problem).</p></div>
+    <div class="step"><p class="k">LSTM</p><p class="v">Gates decide what to remember and forget — but training takes very long and it still can't handle this scale of data.</p></div>
+    <div class="step"><p class="k">TRANSFORMER</p><p class="v">Introduced in 2017. Reads the whole paragraph at once, in parallel, with attention on every word. GPT is built on it.</p></div>
+  </div>
+  <p class="body-txt">Only after 2017 did we get ChatGPT, Gemini and the rest. Prompt engineering exists because the Transformer does.</p>
+`},
+{cls:"accent", body:`
+  <p class="eyebrow">GOOGLE, 2017</p>
+  <div>
+    <p class="quote">"Attention Is All You Need"</p>
+    <p class="lede">The Transformer processes the whole sentence together rather than word by word, working out how the first word relates to the last.</p>
+  </div>
+  <p class="body-txt">That is why your prompt has to be clear: the model reads all of it, and all of it counts.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">WHAT THE TRANSFORMER GAVE US</p>
+    <h2>Three things that make prompting possible</h2>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Long context</h3><p class="txt">It can hold a long prompt in mind — without that, there'd be nothing to engineer.</p></div>
+    <div class="card"><h3>Contextual understanding</h3><p class="txt">"Bank" means a financial bank or a river bank depending on the words around it.</p></div>
+    <div class="card"><h3>Few-shot learning</h3><p class="txt">So much data seen that two or three examples teach a new task.</p></div>
+  </div>
+  <p class="body-txt">Each of these is a lever you pull with a prompt — which is why technology comes before technique.</p>
+`},
+{cls:"dark", body:`
+  <p class="eyebrow">DEFINITION</p>
+  <div>
+    <h2>Prompt engineering is a discipline</h2>
+    <p class="lede">Designing the inputs we give a Large Language Model — the prompts — so the model is guided towards the best, most accurate, most reliable output.</p>
+  </div>
+  <p class="body-txt">A system never understands English — it understands numbers. Your prompt is broken into tokens, and those tokens become numbers.</p>
+  <div class="two">
+    <div class="col"><div class="prompt"><span class="label">VAGUE</span><i>Help me with my presentation.</i></div></div>
+    <div class="col"><div class="prompt"><span class="label">ENGINEERED</span><i>Act as a presentation coach. Review my 10-slide product launch deck and suggest two changes per slide to improve clarity for a non-technical audience.</i></div></div>
+  </div>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">TOKENS</p>
+    <h2>AI does not read words. It reads tokens.</h2>
+    <p class="lede">A token is a small piece of a word — a whole word, a character, or a split long word.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>playing</h3><p class="txt">"play" + "-ing" — the suffix is its own token, since it also attaches to crying, singing, dancing.</p></div>
+    <div class="card"><h3>transformation</h3><p class="txt">"transform" + "-ation" — splitting lets the model infer the meaning of unseen words.</p></div>
+    <div class="card"><h3>"please", "thank you"</h3><p class="txt">Every token has a cost — politeness across millions of users adds up to millions of dollars.</p></div>
+  </div>
+  <p class="body-txt">Max tokens: ChatGPT ~128K–256K · Gemini 1M–2M · Claude ~200K · Perplexity 128K–200K.</p>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">THE BLACKBOARD ANALOGY</p>
+    <h2>The context window is how much it can hold at once</h2>
+  </div>
+  <div class="two">
+    <div class="col"><h3>Writing on a full blackboard</h3><p class="body-txt">When the board fills, you rub out the top lines to make room. The model does the same with your conversation.</p></div>
+    <div class="col"><h3>What that costs you</h3><p class="body-txt">8,000-token limit, 10,000 given — the opening is gone. "Always reply in Hindi" at the start can be forgotten by the end.</p></div>
+  </div>
+  <p class="kicker">So the question isn't "how much can I write?" but "what size gets the right result?"</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">CHOOSING A TOOL</p>
+    <h2>Context window by tool</h2>
+  </div>
+  <table class="tbl">
+    <tr><th>Tool</th><th>Context window</th><th>Strongest at</th></tr>
+    <tr><td>ChatGPT</td><td>128K – 256K</td><td>Long discussions, essays, summarisation</td></tr>
+    <tr><td>Gemini</td><td>1M – 2M</td><td>Large codebases, complex, very long chats</td></tr>
+    <tr><td>Claude</td><td>~200K</td><td>Long-form work</td></tr>
+    <tr><td>Perplexity</td><td>128K – 200K</td><td>Research with sources</td></tr>
+  </table>
+  <p class="body-txt">For a great deal of material, Gemini has the higher token limit and the larger window.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">TYPE ONE</p>
+    <h2>Direct prompting</h2>
+    <p class="lede">Also called instruction prompting — a straightforward task where the AI has nothing to guess.</p>
+  </div>
+  <div class="two">
+    <div class="col"><div class="prompt"><span class="label">WORKS</span><i>What is the capital of Pakistan?</i></div><p class="body-txt">One answer, no ambiguity.</p></div>
+    <div class="col"><div class="prompt"><span class="label">FALLS APART</span><i>Write a blog post about coffee.</i></div><p class="body-txt">How long? For whom? What tone? The AI has to guess — so you get a generic article.</p></div>
+  </div>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">TYPE TWO</p>
+    <h2>Structured prompting</h2>
+    <p class="lede">Explain by giving context. Five parts, in order.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="k">1 · Role</p><p class="v">"Act as a senior content marketer with 10 years of experience."</p></div>
+    <div class="step"><p class="k">2 · Context</p><p class="v">"I'm launching a new organic coffee brand for health-conscious Gen Z."</p></div>
+    <div class="step"><p class="k">3 · Task</p><p class="v">"Write an engaging blog post title" plus a word limit.</p></div>
+    <div class="step"><p class="k">4 · Negative constraints</p><p class="v">"Avoid jargon like 'best in class'. Don't mention caffeine side effects."</p></div>
+    <div class="step"><p class="k">5 · Output format</p><p class="v">"Markdown format with a catchy H1 header."</p></div>
+  </div>
+  <div class="prompt"><span class="label">ALL FIVE, COMBINED</span>Act as a senior content marketer with 10 years of experience. I'm launching a new organic coffee brand for health-conscious Gen Z. Write an engaging blog post title, under 12 words. Avoid jargon like "best in class"; don't mention caffeine side effects. Output in Markdown with a catchy H1 header.</div>
+`},
+{cls:"dark", body:`
+  <p class="eyebrow">R · C · T · N · O</p>
+  <div><h2>Same request, two prompts, two outputs</h2></div>
+  <div class="two">
+    <div class="col"><div class="prompt"><span class="label">DIRECT</span><i>Write a cold mail for a Google internship.</i></div><p class="body-txt">Gemini has to ask back: which role? Which skills? Context is missing.</p></div>
+    <div class="col"><div class="prompt"><span class="label">STRUCTURED</span><i>Act as a career coach. Write a personalised email to a Google recruiter for a Data Science internship. Mention Python and SQL. Professional but eager, 150 words.</i></div><p class="body-txt">Role → context → task → constraint → output — usable on the first try.</p></div>
+  </div>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">TECHNIQUE 1</p>
+    <h2>Zero-shot prompting — the direct order</h2>
+    <p class="lede">No example given — just an instruction, trusting the model's pre-trained knowledge.</p>
+  </div>
+  <div class="prompt"><span class="label">PROMPT</span>Classify the sentiment: <i>"The battery life is amazing, but the screen is a bit dull."</i></div>
+  <p class="body-txt">Result: mixed / neutral — no example needed.</p>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">TECHNIQUE 2</p>
+    <h2>Few-shot prompting — the pattern maker</h2>
+    <p class="lede">Zero-shot fails when you need a specific format. Give two or three examples, then the real input.</p>
+  </div>
+  <div class="prompt"><span class="label">EXAMPLES</span>"I love pizza." → positive, label 1<br>"The delivery was late." → negative, label 0<br>"The food was okay." → ?</div>
+  <p class="body-txt">The model applies the pattern: sentiment neutral, label 2 — in the exact shape demonstrated.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">TECHNIQUE 3 · THE MOST IMPORTANT ONE</p>
+    <h2>Chain of thought — the logical thinker</h2>
+    <p class="lede">"Think step by step." The model reasons before answering — hallucinations go down.</p>
+  </div>
+  <div class="prompt"><span class="label">LOGIC PUZZLE</span><i>A farmer has 15 sheep. All but eight die. How many are left?</i><br>Answer: <b>eight</b> — "all but eight die" means eight survive.</div>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">TECHNIQUE 4</p>
+    <h2>Instruction prompting</h2>
+    <p class="lede">Not just a task — the AI is bound inside boundaries, using three parts.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><p class="tag">PERSONA</p><h3>Role</h3><p class="txt">"Act as a senior Python developer."</p></div>
+    <div class="card"><p class="tag">LIMITS</p><h3>Constraints</h3><p class="txt">"Don't use external libraries. Keep it under 20 lines."</p></div>
+    <div class="card"><p class="tag">ASK</p><h3>Specific instruction</h3><p class="txt">"Explain the code like I'm 5."</p></div>
+  </div>
+  <div class="prompt"><span class="label">COMBINED EXAMPLE</span>Act as a senior Python developer. Don't use external libraries; keep the code under 20 lines. Write a function that removes duplicate values from a list, then explain the code like I'm 5 years old.</div>
+`},
+{cls:"dark", body:`
+  <p class="eyebrow">FRAMEWORK 1</p>
+  <div>
+    <h2>ReAct — Reasoning + Acting</h2>
+    <p class="lede">The model loops: a Thought, then an Action (search, observation), then reasons on the result — and repeats.</p>
+  </div>
+  <div class="prompt"><span class="label">PROMPT SKELETON</span>Solve using a Thought → Action → Observation loop. Task: analyse NVIDIA's stock vs competitors over 7 days. Repeat until a final recommendation.</div>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">FRAMEWORK 2</p>
+    <h2>Tree of Thoughts — chain of thought's big brother</h2>
+    <p class="lede">Instead of one line of reasoning, three or four experts think in parallel, critique each other, and the weakest path is dropped.</p>
+  </div>
+  <div class="prompt"><span class="label">PROMPT SKELETON</span>Imagine three experts brainstorming: how can a small bakery increase sales by 50% in 3 months on $500?<br>Step 1: each proposes a strategy · Step 2: they critique each other · Step 3: combine into one master plan.</div>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">FRAMEWORK 3</p>
+    <h2>Directional stimulus — hint-based prompting</h2>
+    <p class="lede">Give the main instruction plus keywords that focus the model's attention.</p>
+  </div>
+  <div class="prompt"><span class="label">PROMPT</span>Summarise this article about renewable energy. Focus on: government subsidies, solar panel efficiency, employment opportunities.</div>
+  <p class="body-txt">The summary organises around exactly those keywords, instead of a generic overview.</p>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">FRAMEWORK 4 · A PROCESS, NOT A TECHNIQUE</p>
+    <h2>Iterative prompt development</h2>
+    <p class="lede">No prompt engineer writes a perfect prompt on the first try.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="k">1 · Draft</p><p class="v">Write the first prompt.</p></div>
+    <div class="step"><p class="k">2 · Test</p><p class="v">Run it on the model.</p></div>
+    <div class="step"><p class="k">3 · Analyse</p><p class="v">See what's missing or wrong.</p></div>
+    <div class="step"><p class="k">4 · Redefine</p><p class="v">Give a sharper prompt — repeat until the output is right.</p></div>
+  </div>
+  <div class="two">
+    <div class="col"><div class="prompt"><span class="label">V1</span><i>Make my resume better.</i></div></div>
+    <div class="col"><div class="prompt"><span class="label">V3, AFTER TWO ROUNDS</span><i>Rewrite my resume bullets for a Data Analyst role using strong action verbs and quantified results. Keep each bullet under 20 words.</i></div></div>
+  </div>
+`},
+{cls:"dark", body:`
+  <p class="eyebrow">QUICK REFERENCE</p>
+  <div><h2>Four frameworks, at a glance</h2></div>
+  <table class="tbl">
+    <tr><th>Framework</th><th>What it does</th><th>Best for</th></tr>
+    <tr><td>ReAct</td><td>Thought → Action → Observation, in a loop</td><td>Logical reasoning, research</td></tr>
+    <tr><td>Tree of Thoughts</td><td>Imagine three experts in parallel</td><td>Comparing multiple solutions</td></tr>
+    <tr><td>Directional stimulus</td><td>Focus on supplied keywords</td><td>A refined, focused output</td></tr>
+    <tr><td>Iterative</td><td>Keep re-prompting until it's right</td><td>Getting to the best output</td></tr>
+  </table>
+`},
+{cls:"alt", body:`
+  <div>
+    <p class="eyebrow">DATA AND AUTOMATION</p>
+    <h2>Prompting for messy data and code</h2>
+    <p class="lede">Numbers matter more than text — you can't improvise with a spreadsheet the way you can with prose.</p>
+  </div>
+  <div class="two">
+    <div class="col"><div class="prompt"><span class="label">EXTRACTION</span>Act as a data processing expert. Extract: name, years of experience, role, skills. Format as a valid JSON array.</div></div>
+    <div class="col"><div class="prompt"><span class="label">REFACTORING</span>I have a JS function with nested if-else. Refactor using a switch statement or a lookup object.</div></div>
+  </div>
+`},
+{cls:"", body:`
+  <div>
+    <p class="eyebrow">RAG — RETRIEVAL-AUGMENTED GENERATION</p>
+    <h2>Give the model its own library</h2>
+    <p class="lede">An LLM only knows what it was trained on. RAG gives it a reference instead of a guess.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="k">Vector database</p><p class="v">Your data converted into small numbers — vectors.</p></div>
+    <div class="step"><p class="k">Retrieval</p><p class="v">On a question, the model searches for the relevant passages.</p></div>
+    <div class="step"><p class="k">Augmentation</p><p class="v">Those passages become context for the generated answer.</p></div>
+  </div>
+  <div class="prompt"><span class="label">EXAMPLE</span>Act as an academic analyst and study partner. Review the lecture notes provided below and identify the most critical information. Based only on the provided notes, extract key concepts, highlight emphasised terms and dates, and flag any exam-specific topics. Keep the summary concise.</div>
+`},
+{cls:"dark", body:`
+  <p class="eyebrow">TAKEAWAYS</p>
+  <div>
+    <h2>It isn't memorised. It's practised.</h2>
+    <p class="lede">Technology first — Transformers, tokens, context window — then technique: structured prompts, chain of thought, ReAct, Tree of Thoughts, RAG.</p>
+  </div>
+  <p class="body-txt">The same prompt structure works whether you're writing a blog post, debugging code, or analysing 113,000 rows of sales data. What changes is which framework fits the problem in front of you.</p>
+`}
+];
+
+const stage = document.getElementById('stage');
+const dotsEl = document.getElementById('dots');
+const counterEl = document.getElementById('counter');
+const progressEl = document.getElementById('progress');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+let current = 0;
+
+slides.forEach((s, i) => {
+  const sec = document.createElement('section');
+  sec.className = 'slide' + (s.cls ? ' ' + s.cls : '');
+  sec.innerHTML = s.body;
+  stage.appendChild(sec);
+
+  const dot = document.createElement('div');
+  dot.className = 'dot';
+  dot.title = 'Slide ' + (i+1);
+  dot.addEventListener('click', () => goTo(i));
+  dotsEl.appendChild(dot);
+});
+
+function render(){
+  document.querySelectorAll('section.slide').forEach((el, i) => {
+    el.classList.toggle('active', i === current);
+  });
+  document.querySelectorAll('.dot').forEach((el, i) => {
+    el.classList.toggle('active', i === current);
+  });
+  counterEl.textContent = (current+1) + ' / ' + slides.length;
+  progressEl.style.width = (((current+1)/slides.length)*100) + '%';
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === slides.length - 1;
+  try{ localStorage.setItem('pe-deck-slide', String(current)); }catch(e){}
+}
+
+function goTo(i){
+  if (i < 0 || i >= slides.length) return;
+  current = i;
+  render();
+}
+
+prevBtn.addEventListener('click', () => goTo(current - 1));
+nextBtn.addEventListener('click', () => goTo(current + 1));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); goTo(current + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current - 1); }
+  if (e.key === 'Home') goTo(0);
+  if (e.key === 'End') goTo(slides.length - 1);
+});
+
+// swipe support
+let touchX = null;
+stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, {passive:true});
+stage.addEventListener('touchend', (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (dx > 60) goTo(current - 1);
+  if (dx < -60) goTo(current + 1);
+  touchX = null;
+}, {passive:true});
+
+let start = 0;
+try{ start = parseInt(localStorage.getItem('pe-deck-slide') || '0', 10) || 0; }catch(e){}
+goTo(Math.min(start, slides.length - 1));
+</script>
+</body>
+</html>
