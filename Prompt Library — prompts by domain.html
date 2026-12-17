@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Library &mdash; prompts by domain</title>
+<meta name="description" content="51 production prompts organised by industry domain: platform specifications, AI assistants, and reusable prompt-engineering techniques.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<style>
+:root{
+  --ink:#03151F; --ink-2:#07242F; --ink-3:#0C3341; --ink-4:#113f50;
+  --blue:#2E86C8; --blue-lt:#6FB7E8; --blue-dp:#13486f;
+  --green:#2FA86B; --green-lt:#6FD6A0; --green-dp:#15563a;
+  --paper:#E3EFF3; --muted:#9BB6C2; --line:rgba(111,183,232,.16);
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --r:4px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{
+  margin:0; background:var(--ink); color:var(--paper);
+  font-family:var(--body); font-size:16px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(900px 600px at 78% -5%, rgba(46,134,200,.16), transparent 70%),
+    radial-gradient(700px 500px at 8% 8%, rgba(47,168,107,.10), transparent 70%);
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+a{color:var(--blue-lt)}
+:focus-visible{outline:2px solid var(--green-lt);outline-offset:3px}
+
+/* ---------- top bar ---------- */
+.bar{
+  position:sticky; top:0; z-index:40; background:rgba(3,21,31,.86);
+  backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
+}
+.bar-in{max-width:1180px;margin:0 auto;padding:12px 28px;display:flex;gap:20px;align-items:center}
+.mark{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap}
+.mark span{color:var(--green-lt)}
+.search{flex:1;min-width:0;position:relative;max-width:460px}
+.search input{
+  width:100%; padding:9px 13px; background:var(--ink-2); color:var(--paper);
+  border:1px solid var(--line); border-radius:var(--r); font:inherit; font-size:14.5px;
+}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{border-color:var(--blue);background:var(--ink-3)}
+.bar-count{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.bar-links{display:flex;gap:16px;font-size:14px}
+.bar-links a{color:var(--muted);text-decoration:none;white-space:nowrap}
+.bar-links a:hover{color:var(--blue-lt)}
+@media(max-width:860px){.bar-links,.bar-count{display:none}}
+
+/* ---------- hero ---------- */
+.hero{padding:64px 0 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:40px;align-items:center}
+@media(max-width:1000px){.hero{grid-template-columns:1fr;padding-bottom:16px}}
+h1{
+  font-family:var(--display); font-weight:700; font-size:clamp(34px,5.2vw,58px);
+  line-height:1.02; letter-spacing:-.025em; margin:0 0 20px; max-width:14ch;
+}
+.lede{font-size:18.5px;color:#C4D8E0;max-width:52ch;margin:0 0 26px}
+.facts{display:flex;gap:28px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px;max-width:52ch}
+.fact b{display:block;font-family:var(--display);font-size:26px;font-weight:700;color:var(--green-lt);line-height:1.1}
+.fact span{font-size:13px;color:var(--muted)}
+
+/* ---------- 3D ring ---------- */
+.stage{
+  perspective:1250px; perspective-origin:50% 48%; height:472px; position:relative;
+  touch-action:pan-y; cursor:grab; user-select:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 86%,transparent 100%);
+}
+.stage.grabbing{cursor:grabbing}
+.stage::after{
+  content:"Drag to spin \2022 click a plate to filter"; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+  font-family:var(--mono); font-size:11.5px; color:var(--muted); letter-spacing:.04em;
+  transition:opacity .4s; opacity:.85;
+}
+.stage.touched::after{opacity:0}
+.ring{
+  position:absolute; inset:0; transform-style:preserve-3d;
+  transform:rotateX(-7deg) rotateY(var(--ry,0deg));
+}
+.plate{
+  position:absolute; top:50%; left:50%; width:150px; height:86px; margin:-43px 0 0 -75px; overflow:hidden;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  transform-style:preserve-3d; display:block; text-align:left; cursor:pointer;
+  padding:12px 13px 13px; border:1px solid var(--line); border-radius:var(--r);
+  background:linear-gradient(150deg, rgba(19,72,111,.72), rgba(7,36,47,.78));
+  border-left:2px solid var(--blue); color:var(--paper); font:inherit;
+  box-shadow:0 18px 40px -22px rgba(0,0,0,.9);
+}
+.plate.is-core{
+  border-left-color:var(--green);
+  background:linear-gradient(150deg, rgba(21,86,58,.78), rgba(7,36,47,.8));
+}
+.plate-n{display:block;font-family:var(--mono);font-size:10.5px;color:var(--green-lt);letter-spacing:.06em}
+.plate-t{display:block;font-family:var(--display);font-weight:500;font-size:13.5px;line-height:1.25;margin-top:5px;letter-spacing:-.01em}
+.plate:hover,.plate:focus-visible{border-color:var(--green-lt)}
+.plate.on{
+  border-color:var(--green-lt); border-left-color:var(--green-lt);
+  background:linear-gradient(150deg, rgba(21,86,58,.9), rgba(12,51,65,.9));
+  box-shadow:0 0 0 1px rgba(111,214,160,.35), 0 18px 40px -20px rgba(0,0,0,.9);
+}
+.plate.on .plate-n{color:#fff}
+.core{
+  position:absolute; top:50%; left:50%; width:132px; height:132px; margin:-66px 0 0 -66px;
+  border-radius:50%; transform-style:preserve-3d; pointer-events:none;
+  background:radial-gradient(circle at 42% 38%, rgba(111,214,160,.5), rgba(46,134,200,.16) 56%, transparent 72%);
+  border:1px solid rgba(111,214,160,.3);
+}
+@media(max-width:1000px){.stage{height:420px}}
+@media(max-width:620px){.stage{height:340px}.plate{width:124px;height:78px;margin-left:-62px;padding:9px 10px}.plate-t{font-size:12.5px}}
+
+/* ---------- filters ---------- */
+.filters{position:sticky;top:57px;z-index:30;background:rgba(3,21,31,.9);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dsel{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;cursor:pointer;
+  background:var(--ink-2);border:1px solid var(--line);color:var(--paper);max-width:100%}
+.dsel:focus{border-color:var(--blue)}
+.dsel.on{background:var(--blue-dp);border-color:var(--blue-lt)}
+.chip{
+  font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;cursor:pointer;
+  background:transparent;border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+}
+.chip:hover{color:var(--paper);border-color:var(--blue)}
+.chip[aria-pressed="true"]{background:var(--blue-dp);border-color:var(--blue-lt);color:#fff}
+.chip.kind[aria-pressed="true"]{background:var(--green-dp);border-color:var(--green-lt)}
+.chip-sep{width:1px;height:20px;background:var(--line);margin:0 5px}
+
+/* ---------- groups ---------- */
+.group{padding:48px 0 8px;border-top:1px solid var(--line)}
+.group:first-of-type{border-top:0}
+.group-h{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;margin:0}
+.group-n{font-family:var(--mono);font-size:12px;color:var(--green-lt)}
+.group-b{color:var(--muted);max-width:68ch;margin:8px 0 26px;font-size:15.5px}
+
+.card{border:1px solid var(--line);border-left:2px solid var(--blue);border-radius:var(--r);
+  background:var(--ink-2);margin-bottom:12px;overflow:hidden}
+.card.k-Assistant{border-left-color:var(--green)}
+.card.k-Technique{border-left-color:var(--blue-lt)}
+.card-top{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;
+  background:transparent;border:0;color:inherit;font:inherit;padding:15px 17px;cursor:pointer}
+.card-top:hover{background:var(--ink-3)}
+.card-id{font-family:var(--mono);font-size:12px;color:var(--blue-lt);padding-top:3px;white-space:nowrap}
+.card-mid{flex:1;min-width:0}
+.card-t{display:block;font-family:var(--display);font-weight:500;font-size:17px;letter-spacing:-.01em}
+.card-u{display:block;color:var(--muted);font-size:14.5px;margin-top:2px;max-width:76ch}
+.tag{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:999px;
+  border:1px solid var(--line);color:var(--muted);white-space:nowrap;margin-top:4px}
+.tag.Build{color:var(--blue-lt);border-color:rgba(111,183,232,.45)}
+.tag.Assistant{color:var(--green-lt);border-color:rgba(111,214,160,.45)}
+.card-x{color:var(--muted);font-size:20px;line-height:1;padding-top:2px;transition:transform .22s}
+.card[open-state] .card-x{transform:rotate(45deg)}
+.card-body{display:none;padding:0 17px 17px;border-top:1px solid var(--line)}
+.card[open-state] .card-body{display:block}
+pre{margin:16px 0 0;background:var(--ink);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 16px;overflow-x:auto;font-family:var(--mono);font-size:13.2px;line-height:1.62;color:#CFE3EA}
+.acts{display:flex;gap:9px;align-items:center;margin-top:11px;flex-wrap:wrap}
+.btn{font:inherit;font-size:13.5px;padding:7px 14px;border-radius:var(--r);cursor:pointer;
+  background:var(--green-dp);border:1px solid var(--green);color:#EAFBF2}
+.btn:hover{background:var(--green);color:#03150F}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn.ghost:hover{background:var(--ink-3);color:var(--paper)}
+.tune{margin-top:14px;padding:12px 14px;background:var(--ink-3);border-radius:var(--r);
+  border-left:2px solid var(--green-lt);font-size:14.5px;color:#C9DCE4}
+.tune b{font-family:var(--display);color:var(--green-lt);font-weight:500}
+
+/* ---------- roles ---------- */
+.roles{padding:52px 0;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:22px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-weight:500;font-size:13px;color:var(--blue-lt);background:var(--ink-2)}
+tbody tr:hover{background:var(--ink-2)}
+td:first-child{font-weight:500}
+.rid{font-family:var(--mono);font-size:13px;color:var(--green-lt)}
+
+footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:14.5px}
+footer p{max-width:70ch}
+.empty{padding:40px 0;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;
+  background:var(--green);color:#03150F;padding:9px 18px;border-radius:var(--r);
+  font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="mark">Prompt<span>&middot;</span>Library</div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search prompts, domains, or IDs" aria-label="Search prompts">
+    </div>
+    <div class="bar-count" id="count">51 prompts</div>
+    <nav class="bar-links">
+      <a href="#g-craft">Craft</a>
+      <a href="#library">Domains</a>
+      <a href="#roles">By role</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Find the prompt your industry already needs</h1>
+      <p class="lede">A working library of 51 prompts: 14 platform specifications,
+         26 AI assistant designs, and 11 reusable techniques. Grouped by the industry
+         you are working in, not the chapter they came from.</p>
+      <div class="facts">
+        <div class="fact"><b>17</b><span>industry domains</span></div>
+        <div class="fact"><b>51</b><span>prompts, condensed</span></div>
+        <div class="fact"><b>27</b><span>roles indexed</span></div>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="ring"><div class="core"></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="filters">
+  <div class="wrap">
+    <div class="chips">
+      <button class="chip kind" data-kind="all" aria-pressed="true">All kinds</button>
+      <button class="chip kind" data-kind="Build" aria-pressed="false">Build</button>
+      <button class="chip kind" data-kind="Assistant" aria-pressed="false">Assistant</button>
+      <button class="chip kind" data-kind="Technique" aria-pressed="false">Technique</button>
+      <span class="chip-sep"></span>
+      <label for="dsel" class="visually-hidden" style="position:absolute;left:-9999px">Filter by domain</label>
+      <select class="dsel" id="dsel">
+        <option value="all">All domains &middot; 18</option>
+        <option value="craft">Core craft &middot; 11</option>
+<option value="com">Commerce & Retail &middot; 2</option>
+<option value="fin">Financial Services &middot; 3</option>
+<option value="hlt">Healthcare & Wellness &middot; 3</option>
+<option value="edu">Education & Learning &middot; 3</option>
+<option value="trv">Travel & Hospitality &middot; 2</option>
+<option value="fnd">Food & Delivery &middot; 2</option>
+<option value="med">Media, Entertainment & Creative &middot; 2</option>
+<option value="soc">Social & Community &middot; 2</option>
+<option value="ops">Business Operations & Productivity &middot; 3</option>
+<option value="re">Real Estate & Property &middot; 2</option>
+<option value="log">Logistics & Supply Chain &middot; 2</option>
+<option value="gov">Public Sector & Utilities &middot; 1</option>
+<option value="gam">Gaming & Interactive &middot; 1</option>
+<option value="law">Legal, Risk & Compliance &middot; 3</option>
+<option value="dat">Data, Engineering & IT &middot; 4</option>
+<option value="mkt">Marketing, Sales & Research &middot; 3</option>
+<option value="ai">AI-Native & Horizontal &middot; 2</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="library"></div>
+  <div id="lib"></div>
+
+  <section class="roles" id="roles">
+    <h2>Where to start, by role</h2>
+    <p class="group-b">The same prompts, sorted by who uses them. Start from your row, then open
+      the prompt for the full text.</p>
+    <table>
+      <thead><tr><th>Role</th><th>Start with</th><th>Then</th></tr></thead>
+      <tbody id="roles-body"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>Rebuilt from <em>Prompt Engineering Notes</em> (67 pages). Every prompt traces to that source;
+      the long platform specifications have been condensed from 600&ndash;1,200 words to roughly
+      150&ndash;300, and grounding, citation, and confirmation guardrails have been added where the
+      originals had none.</p>
+    <p style="margin-top:14px">Square brackets mark what you replace. Replace every one of them before you run a prompt.</p>
+  </footer>
+</div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="lib-data">{"groups": [{"id": "craft", "name": "Core craft", "blurb": "Eleven domain-neutral techniques. Pick by the shape of your problem, not your industry.", "prompts": [{"id": "CRAFT-01", "title": "Zero-shot classification", "kind": "Technique", "use": "A quick label on a single item, with no examples needed.", "prompt": "Classify the sentiment of this review as positive, negative, mixed, or neutral.\nReturn only the label.\n\nReview: \"[paste review]\"\n", "tune": "If the labels come back inconsistent, you have outgrown zero-shot — move to CRAFT-02."}, {"id": "CRAFT-02", "title": "Few-shot formatting", "kind": "Technique", "use": "Forcing output into one exact structure across many items.", "prompt": "Convert each review into JSON using exactly this pattern.\n\n\"I loved the pizza!\"      -> {\"sentiment\": \"positive\", \"label\": 1}\n\"The delivery was late.\"  -> {\"sentiment\": \"negative\", \"label\": 0}\n\"The food was okay.\"      -> {\"sentiment\": \"neutral\",  \"label\": 0.5}\n\nNow do the same for: \"[paste review]\"\nReturn JSON only, no commentary.\n", "tune": "Include one example of the awkward edge case you keep getting wrong. That single example does more than a paragraph of instruction."}, {"id": "CRAFT-03", "title": "Chain of Thought", "kind": "Technique", "use": "Problems where a wrong answer is arrived at confidently.", "prompt": "Solve this step by step. Show each step, then state the final answer on its own line.\n\n[paste the problem]\n", "tune": "Add \"before answering, restate what is being asked in your own words\" for trick questions and ambiguous wording."}, {"id": "CRAFT-04", "title": "Instruction prompting", "kind": "Technique", "use": "Sensitive writing where tone and omissions both matter.", "prompt": "Act as a [role].\nTask: [what to write].\nContext: [the situation and why it is happening].\nConstraints: [what to avoid, what not to disclose, length limit].\nFormat: [structure of the output].\n", "tune": "The constraint line is the one that saves you. Write what must not appear before you write what should. Worked example: act as a polite HR manager writing a rejection email to a candidate who passed the interview but cannot be hired due to budget — constraint: stay empathetic, do not mention the budget figure."}, {"id": "CRAFT-05", "title": "ReAct loop", "kind": "Technique", "use": "Research tasks on a model with browsing or tools.", "prompt": "Solve the following task using a Thought-Action-Observation loop.\n\nTask: [the research question]\n\n1. Start with a Thought: what do you need to find?\n2. Perform an Action: search for that specific data.\n3. Give an Observation: summarise what you found.\n4. Repeat until you can state a final recommendation for [the decision-maker].\n", "tune": "Name the decision-maker. \"A short-term investor\" and \"a pension fund\" produce different final recommendations from identical research."}, {"id": "CRAFT-06", "title": "Tree of Thoughts", "kind": "Technique", "use": "Choosing between strategies when the trade-offs are not obvious.", "prompt": "Three experts are brainstorming a solution to this problem:\n\"[the problem, with its real constraints: budget, timeline, resources]\"\n\nStep 1: each expert proposes one distinct strategy.\nStep 2: they critique each other, naming the risks and costs of each.\nStep 3: they discard the weakest ideas and combine the strongest elements\n        into one optimised plan.\n\nGive me the final optimised plan, and one line on what was discarded and why.\n", "tune": "The hard constraints in the problem statement do the work. \"Increase bakery sales 50% in 3 months on a $500 budget\" produces real strategy; \"increase sales\" produces a listicle."}, {"id": "CRAFT-07", "title": "Directional stimulus", "kind": "Technique", "use": "Summaries that must answer your question, not the document's.", "prompt": "Summarise the following article.\n\nFocus specifically on: [keyword 1], [keyword 2], [keyword 3].\nIgnore material that does not bear on those three.\n\nArticle: \"\"\"[paste]\"\"\"\n", "tune": "Three to five keywords is the useful range. More than that and the focus dissolves back into a general summary."}, {"id": "CRAFT-08", "title": "Iterative refinement", "kind": "Technique", "use": "Building a prompt you will reuse, rather than asking a one-off question. Draft, test, analyse the gap, add the constraint that closes it, repeat.", "prompt": "Act as a senior tech recruiter at a top-tier technology company.\n\nTask: audit the resume below.\nEvaluation criteria: ATS-friendliness, quantifiable achievements\n(e.g. \"increased sales by X%\"), and keyword relevance for [target role].\n\nOutput format:\n1. ATS score out of 100\n2. Critical missing keywords\n3. Rewritten Experience section, more impactful\n\nResume: \"\"\"[paste]\"\"\"\n", "tune": "The jump in quality comes from naming the evaluation criteria, not from a grander persona. Pass one was \"review this resume and tell me if it is good\"; pass two added persona and scope; this is pass three."}, {"id": "CRAFT-09", "title": "Unstructured to structured", "kind": "Technique", "use": "Turning emails, notes, bios, or receipts into rows you can load.", "prompt": "Act as a data processing expert.\n\nExtract these fields from the text below: [field 1], [field 2], [field 3].\nFormat the output as a valid JSON array of objects, one object per record.\nIf a field is missing, use null. Do not infer values that are not stated.\n\nText: \"\"\"[paste]\"\"\"\n", "tune": "\"Do not infer values that are not stated\" is what stops the model from filling blanks with plausible fiction."}, {"id": "CRAFT-10", "title": "Code refactoring", "kind": "Technique", "use": "Improving code quality while the behaviour stays fixed.", "prompt": "Refactor the [language] function below for readability and efficiency.\nMaintain identical functionality and the same public signature.\nExplain each change in one line.\nFlag any behaviour change you cannot avoid.\n\nCode: \"\"\"[paste]\"\"\"\n", "tune": "For a review rather than a rewrite, swap the first line for \"review the following code, identify security vulnerabilities and logical errors, then give the corrected code with comments explaining each fix\"."}, {"id": "CRAFT-11", "title": "RAG grounding", "kind": "Technique", "use": "Answers that must come from your documents and nowhere else.", "prompt": "Act as an analyst and study partner.\n\nTask: review the SOURCE below and identify the most critical information.\n\nGuidelines:\n- Based ONLY on the provided source, extract the key concepts and core takeaways.\n- Highlight any formulas, dates, or terms that are emphasised in the text.\n- List anything flagged as important or exam-specific separately.\n- Keep it concise and structured in bullets.\n- If the source does not answer the question, say so. Do not fill the gap.\n\nSOURCE: \"\"\"[paste notes, policy, or transcript]\"\"\"\nQUESTION: [what you actually want to know]\n", "tune": "The last guideline is the whole point. Without an explicit instruction to admit a gap, the model will bridge it."}]}, {"id": "com", "name": "Commerce & Retail", "blurb": "Marketplaces, storefronts, and the assistants that sell through them.", "prompts": [{"id": "COM-01", "title": "E-commerce platform specification", "kind": "Build", "use": "A feature inventory and scope document for a marketplace or online store.", "prompt": "Act as a product architect. Specify a production-ready e-commerce application\nfor web and mobile.\n\nCover these areas, with the key decisions and data each one needs:\n1. Auth and accounts: email, phone, and social sign-in.\n2. Catalogue: categories, subcategories, collections, and search with filters\n   for price, rating, brand, availability, and delivery time.\n3. Product pages: media, specifications, pricing, discounts, reviews, FAQs,\n   and delivery estimates.\n4. Purchase: cart, wishlist, coupons, secure checkout, and multiple payment\n   methods including cards, net banking, wallets, UPI, and cash on delivery.\n5. Post-purchase: order tracking, delivery notifications, returns, refunds,\n   and support chat.\n6. Seller dashboard: onboarding, catalogue upload, inventory, pricing, and\n   sales analytics.\n7. Admin panel: users, sellers, products, offers, disputes, and platform metrics.\n8. AI layer: personalised recommendations, smart search, dynamic pricing\n   insight, fraud detection, and demand forecasting.\n9. Non-functional: performance under high traffic, scalability, security,\n   and mobile-first design.\n\nFor each area, list the core user stories and the entities involved.\nFlag the three decisions that most affect architecture.\n", "tune": "Name your market and scale. A single-seller store serving one country and a multi-vendor marketplace across five share almost no architecture, and the prompt cannot tell which you mean."}, {"id": "COM-02", "title": "Personal shopping assistant", "kind": "Assistant", "use": "Designing a recommendation and price-watch assistant on top of a catalogue.", "prompt": "Design a personal shopping assistant that:\n- Learns shopper preferences, purchase history, and budget.\n- Recommends products with explicit pros, cons, and price comparison.\n- Answers specific queries such as \"which laptop is best for Python\n  development under [budget]?\"\n- Generates personalised offers and price alerts (\"notify me if this\n  drops below [price]\").\n- Tracks order history and suggests reorders.\n\nSplit the design into two layers:\n- A conversational layer handling queries, ranking logic, and explanation.\n- A data layer storing preferences, scoring products, and holding context\n  across sessions.\n\nSpecify what each layer owns, and how a recommendation is justified to the user.\n", "tune": "State the catalogue size and whether prices are live. Price-alert logic over a live feed is a different build from static recommendations."}]}, {"id": "fin", "name": "Financial Services", "blurb": "Payments, wallets, and the intelligence layers over money.", "prompts": [{"id": "FIN-01", "title": "FinTech platform specification", "kind": "Build", "use": "Scoping a payments, wallet, and personal-finance product.", "prompt": "Act as a fintech product architect. Specify a secure, regulation-ready\napplication for digital payments, personal finance management, and financial\nintelligence.\n\nRoles: end users, merchants, support agents, admins - each with defined\naccess and dashboards.\n\nCover:\n1. Onboarding and identity: registration, OTP, multi-factor auth, and a full\n   KYC workflow (document upload, bank verification, profile verification).\n2. Accounts and wallets: multiple wallets linked to bank accounts, real-time\n   balance and transaction history, spending limits and security preferences.\n3. Payments: peer-to-peer transfers, merchant payments, bills, recharges,\n   subscriptions, recurring payments, and graceful handling of failures\n   with retries and transparent errors.\n4. Expense tracking: automatic categorisation, spending summaries by period,\n   manual re-categorisation, and a financial health score.\n5. Budgeting and goals: category budgets, short and long-term goals, progress\n   tracking, and automated saving suggestions.\n6. Merchant features: onboarding with business verification, settlement\n   configuration, sales dashboards, invoices, payment links, QR codes,\n   reconciliation, refunds, and disputes.\n7. AI layer: transaction pattern analysis, real-time anomaly and fraud\n   detection, cost-cutting and savings recommendations, and expense\n   forecasting. All AI output must be explainable.\n8. Notifications: transactions, low balance, upcoming bills, budget breaches,\n   and security alerts, with per-channel preferences.\n9. Support and disputes: in-app chat, ticketing, chatbots, dispute raising,\n   and agent dashboards.\n10. Admin and compliance: monitoring, manual review, fraud investigation,\n    audit logging, regulatory reporting, and data retention.\n11. Security: end-to-end encryption, role-based access, secure APIs, audit\n    trails, consent management, device binding, and session monitoring.\n12. Scale and UX: high transaction volume at low latency, fault tolerance,\n    and a mobile-first interface for non-technical users.\n\nDesign the architecture so credit scoring, lending, insurance, and investment\nmodules can be added later across regions, languages, and currencies.\n\nFor each area, give the core flows, the entities, and the compliance\nquestions a regulator would ask.\n", "tune": "Name your jurisdiction and the licence you hold or plan to hold. Compliance architecture is not portable, and without this the output describes a generic wallet."}, {"id": "FIN-02", "title": "Investment and portfolio advisor", "kind": "Assistant", "use": "Designing a tool that explains financial concepts and models a portfolio.", "prompt": "Design a virtual investment advisor where users ask natural-language questions\nsuch as \"what's the best fund for 5-year growth?\" or \"analyse my portfolio risk\".\n\nConversational layer: explain financial concepts, risk profiles, and goals\nin plain language.\n\nAnalytical layer: process user holdings, run risk simulations and asset\nallocation models, and produce a personalised plan covering projected\nreturns, diversification, and tax implications.\n\nSpecify the inputs each layer needs, how uncertainty is communicated, and\nwhere a licensed human adviser must be in the loop.\n", "tune": "The last clause is not optional. Anything that recommends specific instruments to retail users is regulated advice in most markets - keep the output educational and hand the recommendation to a licensed adviser."}, {"id": "FIN-03", "title": "Business intelligence assistant", "kind": "Assistant", "use": "A natural-language analytics layer over spreadsheets or exports.", "prompt": "Design a business intelligence assistant that takes CSV or Excel input and:\n- Cleans and preprocesses the dataset automatically, reporting what it changed.\n- Generates dashboards: charts, trend lines, and KPI summaries.\n- Answers natural-language questions about the data, such as \"what were the\n  top 3 selling products this quarter?\"\n- Gives actionable recommendations, each tied to the figure that supports it.\n- Forecasts trends from historical data, stating the method and its limits.\n\nSpecify the data layer (cleaning, visualisation pipelines, query loops) and\nthe language layer (interpretation and explanation) separately.\n", "tune": "Add \"state the row count behind every figure you cite\". It is the cheapest guard against an answer that reads as confident and rests on four rows."}]}, {"id": "hlt", "name": "Healthcare & Wellness", "blurb": "Patient platforms and non-diagnostic assistants. Keep the constraint in the prompt, not just your intentions.", "prompts": [{"id": "HLT-01", "title": "HealthTech platform specification", "kind": "Build", "use": "Scoping a patient, doctor, and provider platform.", "prompt": "Act as a healthcare product architect. Specify a secure, privacy-focused\nHealthTech application connecting patients, doctors, and providers.\n\nCover:\n1. Patient side: profiles, medical history, lab report and prescription\n   upload, and vitals tracking (blood pressure, glucose, heart rate, sleep,\n   activity).\n2. Care access: doctor discovery, appointment booking online and offline,\n   video and chat consultations, and digital prescriptions.\n3. Doctor side: dashboards for schedules, patient records, consultation\n   history, prescriptions, and follow-ups.\n4. Adherence: medication reminders, health alerts, vaccination tracking, and\n   preventive care suggestions.\n5. AI layer: symptom analysis, preliminary insights, lifestyle\n   recommendations, and risk indicators. All output is non-diagnostic and\n   must be labelled as such in the interface.\n6. Institutions: hospital and clinic dashboards for doctors, appointments,\n   and patient flow.\n7. Security: data encryption, role-based access, consent management, and\n   compliance-ready architecture.\n8. Experience: trust, accessibility, multilingual support.\n\nFor each area, give the core flows, the data entities, and the consent\nquestion it raises.\n", "tune": "Name the regime you are building under - HIPAA, GDPR, India's DPDP Act, or another. Consent, retention, and audit requirements differ enough to change the data model."}, {"id": "HLT-02", "title": "Tele-health companion", "kind": "Assistant", "use": "Designing a conversational intake and triage support tool.", "prompt": "Design a tele-health companion that can:\n- Collect patient symptoms through conversation.\n- Ask follow-up questions dynamically, based on what has been said.\n- Provide a structured, explicitly non-diagnostic preliminary assessment.\n- Suggest lifestyle, diet, and care measures.\n- Schedule consultations and hold medical history.\n- Monitor progress and send reminders.\n\nSpecify the empathetic dialogue layer and the data layer (history, clinical\nsummaries, daily care plans) separately.\n\nDefine the escalation rules: which symptom patterns stop the conversation and\nroute the user to urgent human care immediately.\n", "tune": "Write the escalation rules yourself rather than letting the model invent them, and have a clinician sign them off. They are the part of this design that carries real risk."}, {"id": "HLT-03", "title": "Health and wellness coach", "kind": "Assistant", "use": "Designing a fitness, nutrition, and wellbeing planner.", "prompt": "Design an AI wellness coach for fitness, diet, and mental wellbeing.\n\nConversational layer: understand goals stated naturally, such as \"I want to\nlose 5 kg in 3 months with knee-friendly workouts\", and ask what it needs to\nknow before planning.\n\nPlanning layer: build day-by-day workout plans and meal calendars, track\nprogress, and adjust as feedback and biometrics come in.\n\nConstraints: no plan for anyone who reports a condition, injury, or\nmedication without directing them to a clinician first. State clearly that\nthis is general guidance, not medical advice.\n", "tune": "Keep the constraints block intact. Knee-friendly workouts, calorie targets, and dietary restrictions sit close to clinical territory, and the constraint is what holds the line."}]}, {"id": "edu", "name": "Education & Learning", "blurb": "Course platforms, tutors, and revision tools.", "prompts": [{"id": "EDU-01", "title": "EdTech platform specification", "kind": "Build", "use": "Scoping a course and live-class platform.", "prompt": "Act as an EdTech product architect. Specify a learning platform for students,\njob-seekers, and working professionals.\n\nCover:\n1. Content: recorded courses, live classes, assignments, quizzes, projects,\n   certificates, and progress tracking.\n2. Learner experience: enrolment, structured learning paths, completion\n   tracking, and reminders.\n3. Instructor side: content upload, live session scheduling, learner\n   management, assignment evaluation, and engagement analytics.\n4. Community: discussion forums, doubt-solving chat, peer interaction, and\n   mentor support.\n5. AI layer: personalised learning paths, lecture summarisation, quiz\n   generation, answer evaluation, and skill-gap suggestions.\n6. Engagement: badges, leaderboards, and milestones.\n7. Non-functional: mobile-first design, low-bandwidth optimisation, and\n   infrastructure for millions of learners.\n\nFor each area, give the core flows and the entities. Name the three\nassumptions about learner behaviour that the design depends on.\n", "tune": "State your learner's context - school, university, or working professional - and the device and bandwidth they have. Low-bandwidth mobile is a different product from desktop video."}, {"id": "EDU-02", "title": "Intelligent personal tutor", "kind": "Assistant", "use": "Designing a one-to-one tutoring assistant for a subject.", "prompt": "Design an intelligent personal tutor that acts as an interactive teacher.\n\nIt should:\n- Ask the student their subject and level, for example \"algebra, Grade 10\".\n- Break complex topics into step-by-step explanations with worked examples.\n- Generate practice questions and exercises paced to the student.\n- Correct wrong answers with the reasoning (\"you chose B; here is why C is\n  correct\"), never just the right letter.\n- Track performance over time and identify weak areas.\n- Summarise each session and recommend what to study next.\n- Produce diagrams or code snippets for concepts where they help.\n\nSpecify the teaching layer (explanation, dialogue, concept understanding)\nand the practice layer (quiz engine, exercise generation, performance\nmemory) separately.\n", "tune": "Name the syllabus or exam board. \"Grade 10 algebra\" differs across curricula, and matching the real syllabus is most of the value."}, {"id": "EDU-03", "title": "Study notes and concept summariser", "kind": "Assistant", "use": "Turning long source material into revision assets.", "prompt": "Design a study assistant that:\n- Takes long passages - PDFs, textbook chapters, lecture transcripts.\n- Produces concise, structured summaries of the key concepts.\n- Generates mind maps or flashcards.\n- Creates practice questions from the summaries.\n- Schedules spaced-repetition reminders and tracks retention.\n\nGround every summary strictly in the supplied text. Where the source is\nunclear or silent, say so rather than filling the gap.\n\nSpecify the comprehension layer and the layer that indexes notes, builds\nflashcards, and schedules revision.\n", "tune": "Pair this with CRAFT-11 for the summarisation step. Grounding matters more here than anywhere else - a confidently wrong flashcard gets memorised."}]}, {"id": "trv", "name": "Travel & Hospitality", "blurb": "Booking inventory, trip dashboards, and itinerary planners.", "prompts": [{"id": "TRV-01", "title": "Travel and booking platform specification", "kind": "Build", "use": "Scoping a multi-inventory booking platform.", "prompt": "Act as a travel product architect. Specify a Travel & Booking application for\ndiscovering, planning, booking, and managing trips.\n\nRoles: travellers, service providers (hotels, airlines, transport,\nexperience hosts), support agents, admins.\n\nCover:\n1. Onboarding: sign-up, travel preferences (leisure, business, adventure,\n   budget, luxury), destinations, budget, language, currency; profiles\n   holding saved travellers, encrypted ID details, payment methods, booking\n   history, wishlists, and loyalty.\n2. Search and discovery: flights, hotels, homestays, transport, and\n   experiences, with filters for price, rating, amenities, cancellation\n   policy, duration, stops, and proximity; interactive maps, trending\n   destinations, flexible dates, and fare calendars.\n3. Listings: full descriptions, media, inclusions and exclusions, policies,\n   reviews, FAQs, transparent pricing with taxes and fees, side-by-side\n   comparison, and trust indicators.\n4. Booking and payment: multi-step flow with traveller details and add-ons\n   (meals, luggage, insurance, seat or room selection), multiple payment\n   methods including international, instant confirmation, digital vouchers,\n   invoices, and graceful failure handling.\n5. Trip dashboard: all bookings in one place, day-wise itineraries,\n   check-in reminders, maps, shared itineraries, and offline access to\n   tickets.\n6. AI layer: personalised recommendations, optimised itineraries, best\n   booking times, alternative routes, price forecasting, travel guides,\n   and packing lists.\n7. Reviews: verified post-trip reviews, photos, tips, and listing Q&A.\n8. Support: chat, ticketing, chatbots, modification and cancellation within\n   policy, refund tracking, and agent dashboards.\n9. Provider dashboards: onboarding, listings, pricing, availability, offers,\n   policies, analytics, bulk upload, and external integrations.\n10. Admin: users, providers, bookings, pricing rules, commissions, disputes,\n    content, revenue, and demand insight.\n11. Non-functional: peak-season traffic, low-latency search, fast checkout,\n    high availability, monitoring, and failover.\n12. Global readiness: multiple languages, currencies, regional formats,\n    and accessibility.\n\nFor each area, give the core flows and entities. Name which third-party\nintegrations the design assumes.\n", "tune": "State which inventory you actually hold and which you resell through an aggregator. That one fact reshapes search, pricing, and cancellation handling more than any other."}, {"id": "TRV-02", "title": "Smart travel planner", "kind": "Assistant", "use": "Turning a loose travel goal into a costed day-by-day itinerary.", "prompt": "Design a travel planning assistant where users state broad goals such as\n\"a 7-day Japan itinerary with local food, budget $2,000\".\n\nConversational layer: ask follow-up questions and refine preferences -\nculture, pace, attractions, dietary needs, travel party.\n\nPlanning layer: generate a day-by-day itinerary with transport suggestions,\ncosts, maps, and weather; add packing lists, reservation timelines, and\nlocal tips.\n\nState clearly which prices and availability are live and which are estimates.\nNever present a guessed price as a booked one.\n", "tune": "The final constraint keeps this useful. Model-generated prices and opening hours go stale fast, so mark anything not retrieved live as an estimate."}]}, {"id": "fnd", "name": "Food & Delivery", "blurb": "Real-time delivery operations and recipe generation.", "prompts": [{"id": "FND-01", "title": "Food and grocery delivery specification", "kind": "Build", "use": "Scoping a real-time, multi-sided delivery platform.", "prompt": "Act as a product architect for on-demand delivery. Specify a Food & Grocery\nDelivery application connecting customers, restaurants and stores, delivery\npartners, support agents, and admins on one platform.\n\nCover:\n1. Customer onboarding: sign-up, delivery addresses, food preferences\n   (veg, non-veg, vegan), dietary restrictions, allergies, favourite\n   cuisines, and budget.\n2. Discovery: search and browse by cuisine, store, dish, and category, with\n   filters for rating, delivery time, price, and offers.\n3. Menu and product pages: items, variants, add-ons, images, nutrition,\n   availability, and preparation time.\n4. Cart and checkout: cart management, coupons, tipping, delivery slots,\n   payment methods, and transparent fee breakdown.\n5. Order lifecycle: order placement, store acceptance, preparation status,\n   partner assignment, live tracking, and proof of delivery.\n6. Store partner module: onboarding, menu and inventory management, pricing,\n   offers, order queue, and sales analytics.\n7. Delivery partner module: onboarding, shift and availability management,\n   order assignment, navigation, earnings, and incentives.\n8. AI layer: demand forecasting, delivery-time prediction, partner-to-order\n   assignment, personalised recommendations, and fraud detection.\n9. Retention: subscriptions, loyalty programmes, and engagement campaigns.\n10. Reviews: ratings for food, store, and delivery, with feedback routing.\n11. Support: chat, ticketing, refunds, order issues, and agent dashboards.\n12. Admin: users, stores, partners, pricing rules, commissions, disputes,\n    and platform analytics.\n13. Non-functional: real-time updates at scale, reliability during peak\n    hours, low latency, and localisation.\n\nFor each area, give the core flows, the entities, and the real-time events\nthat must propagate between the five roles.\n", "tune": "State your fleet model - own riders, gig partners, or store-fulfilled. Assignment logic, earnings, and SLAs all follow from it."}, {"id": "FND-02", "title": "Recipe and culinary engine", "kind": "Assistant", "use": "Generating recipes from what a user already has.", "prompt": "Design a recipe assistant where users enter the ingredients they have at home.\n\nConversational layer: ask about flavour preferences, dietary restrictions,\nand how much time and equipment they have.\n\nGeneration layer: produce customised recipes with step-by-step instructions,\na shopping list for anything missing, a nutritional breakdown, and cooking\ntimers.\n\nNever invent a nutritional figure. Where a value is estimated, label it as\nan estimate and say what it was based on.\n", "tune": "If allergies are in scope, treat them as hard constraints checked against every ingredient including derivatives, and state that the user must verify labels themselves."}]}, {"id": "med", "name": "Media, Entertainment & Creative", "blurb": "Streaming catalogues and production assistants.", "prompts": [{"id": "MED-01", "title": "Streaming and media platform specification", "kind": "Build", "use": "Scoping a content streaming product.", "prompt": "Act as a media product architect. Specify an Entertainment & Media streaming\napplication.\n\nCover:\n1. Onboarding and profiles: sign-up, multiple profiles per account,\n   content preferences, language, and maturity settings.\n2. Discovery: browse by genre, category, and collection; search; trending\n   and editorially curated rows; personalised rails.\n3. Content detail pages: synopsis, cast, trailers, episode lists, ratings,\n   and related titles.\n4. Playback: adaptive streaming, resume, multi-device continuity, subtitles,\n   audio tracks, playback quality controls, and downloads for offline.\n5. Library: watchlists, favourites, viewing history, and continue-watching.\n6. Monetisation: subscription tiers, ad-supported plans, rentals, and\n   in-app purchases.\n7. AI layer: recommendations, thumbnail and artwork selection, content\n   tagging, and churn prediction.\n8. Creator or studio side: content upload, metadata, rights windows, and\n   performance analytics.\n9. Admin: catalogue, rights, regional availability, and moderation.\n10. Non-functional: CDN delivery, encoding pipeline, DRM, concurrency\n    limits, and availability at peak.\n\nFor each area, give the core flows, the entities, and the rights or\nlicensing constraint it is subject to.\n", "tune": "Name your content source - licensed catalogue, originals, or user-uploaded. Rights windows, DRM, and moderation requirements diverge sharply between them."}, {"id": "MED-02", "title": "AI creativity studio", "kind": "Assistant", "use": "Designing a production assistant for video, podcast, or campaign work.", "prompt": "Design an AI creativity studio that supports:\n- Script writing for videos and podcasts.\n- Storyboarding, scene breakdowns, and shot lists.\n- Editing suggestions and narrative polishing.\n- Image and graphic generation from design prompts.\n- Multi-track audio editing and mix suggestions.\n\nSpecify the ideation layer (structure, refinement, language) and the\nproduction layer (versioning, editing pipelines, asset management,\niterative review) separately.\n\nDefine how a human approves each stage before it moves to the next.\n", "tune": "Name the output format and runtime up front - a 30-second vertical ad and a 20-minute explainer need different scripts, shot lists, and pacing."}]}, {"id": "soc", "name": "Social & Community", "blurb": "Feeds, creator tools, moderation, and brand listening.", "prompts": [{"id": "SOC-01", "title": "Social and community platform specification", "kind": "Build", "use": "Scoping a content, feed, and moderation platform.", "prompt": "Act as a social product architect. Specify a scalable, engagement-driven\nSocial Media and Community platform.\n\nRoles: users, creators, moderators, community managers, admins - each with\ndefined permissions and dashboards.\n\nCover:\n1. Onboarding and profiles: sign-up, interest and community selection at\n   first run, profiles with photo, bio, interests, links, follower counts,\n   badges, and activity history; granular privacy controls over posts,\n   comments, followers, and messages.\n2. Content creation: text, images, carousels, short and long video, polls,\n   and links; captions, hashtags, mentions, tagging, drafts, scheduling,\n   cross-posting, and transparent edit history.\n3. Feed and discovery: a personalised feed combining followed content,\n   trending posts, recommended creators, and community highlights, with\n   For You, Following, Trending, and community-specific views; infinite\n   scroll, real-time refresh, and search across users, posts, hashtags,\n   and communities.\n4. Engagement: likes, comments, replies, reactions, shares, reposts, saves;\n   threaded and pinned comments with creator moderation; direct messages,\n   group chats, voice notes, read receipts; follow, mute, block, report.\n5. Communities: public, private, and invite-only groups; member management,\n   post approval, rules enforcement, announcements, pinned posts, events,\n   polls, and community analytics.\n6. Creator tools: dashboards for follower growth, reach, impressions,\n   engagement, and demographics; subscriptions, paid communities, exclusive\n   content, tipping, brand collaborations, pricing, and payouts.\n7. AI layer: feed personalisation, community and creator recommendations,\n   moderation for spam, fake accounts, hate speech, and misinformation, and\n   sentiment analysis for community health. Recommendations must be\n   explainable.\n8. Trust and safety: reporting tools, moderator dashboards with warn, mute,\n   suspend, and ban actions, repeat-offender tracking, guideline enforcement\n   with appeals, content filters, block lists, and parental controls.\n9. Admin: platform activity, user growth, content trends, monetisation,\n   moderation policy, audit logs, and manual overrides.\n10. Non-functional: millions of concurrent users, low-latency delivery,\n    caching, media optimisation, CDN, failover, and monitoring.\n11. Security and privacy: encrypted messaging, secure media storage,\n    role-based access, data download and deletion, and bot defence.\n\nFor each area, give the core flows and entities. Name the three moderation\ndecisions that need human policy rather than a model.\n", "tune": "Name the community size and the moderation budget. Trust-and-safety design for 5,000 members with two volunteer moderators looks nothing like design for five million."}, {"id": "SOC-02", "title": "Social listening and sentiment tracker", "kind": "Assistant", "use": "Monitoring how a brand is discussed across social and review channels.", "prompt": "Design a marketing intelligence tool that ingests social feeds and reviews.\n\nConversational layer: answer high-level questions such as \"how is our brand\nperceived this quarter versus last?\"\n\nAnalytical layer: run sentiment analysis, extract topics, chart trends,\ncompare competitor brands, and trigger alerts on spikes in negative\nsentiment.\n\nFor every claim about perception, state the sample size and the date range\nit covers. Distinguish a shift in sentiment from a shift in volume.\n", "tune": "The last line matters most. A spike in negative mentions is often just a spike in mentions, and conflating the two produces false alarms."}]}, {"id": "ops", "name": "Business Operations & Productivity", "blurb": "Work management, executive assistance, and internal knowledge.", "prompts": [{"id": "OPS-01", "title": "Work management platform specification", "kind": "Build", "use": "Scoping a project, task, and team productivity tool.", "prompt": "Act as a product architect. Specify a Business & Productivity application for\nteams: projects, tasks, collaboration, and reporting.\n\nCover:\n1. Workspaces and projects: hierarchy, templates, custom fields, and views\n   (list, board, calendar, timeline).\n2. Tasks: assignment, dependencies, subtasks, priorities, due dates,\n   attachments, comments, and recurring work.\n3. Collaboration: mentions, shared documents, file management, and activity\n   feeds.\n4. Automation: rule-based triggers, approval workflows, and integrations\n   with calendar, email, and chat tools.\n5. Time and capacity: time tracking, workload views, and resource allocation.\n6. Reporting: dashboards for task completion, productivity trends, time\n   utilisation, and project health; custom reports and data export.\n7. AI layer: surface bottlenecks, burnout risk, and under-utilised capacity;\n   predict deadline slippage; prioritise notifications to avoid overload.\n8. People management (optional module): onboarding, role assignment,\n   attendance, leave, performance metrics, feedback, and goal tracking.\n9. Admin: users, roles, permissions, workspaces, billing, workflow and\n   template configuration, usage analytics, and system health.\n10. Security: authentication, role-based access, encrypted storage, backups,\n    disaster recovery, activity logs, and data retention controls.\n11. Non-functional: thousands of teams and millions of tasks, real-time\n    updates, and parity across mobile, web, and desktop.\n12. Monetisation: freemium, subscription, and enterprise tiers; seat-based\n    and feature-based plans; billing, invoices, and usage tracking.\n\nFor each area, give the core flows and entities. Name what this should\ndeliberately not do, to stay usable.\n", "tune": "The last line is the one worth keeping. Work management tools fail by accumulating features, and asking the model to name the non-goals produces a more useful scope than asking for more."}, {"id": "OPS-02", "title": "AI executive assistant", "kind": "Assistant", "use": "Designing an assistant over mail, calendar, and reporting.", "prompt": "Design an AI executive assistant that can:\n- Read and summarise email, flagging what needs a decision.\n- Draft meeting agendas, minutes, and follow-ups.\n- Schedule intelligently (\"move my 3pm if today's board meeting runs late\").\n- Generate performance reports from data such as sales, churn, and growth.\n- Surface reminders and priority flags.\n\nSpecify the dialogue and summarisation layer and the layer tracking context,\ndrafts, and past decisions.\n\nDefine explicitly which actions it may take on its own and which need\nconfirmation. Anything that sends a message externally, declines a meeting,\nor commits to a date requires confirmation.\n", "tune": "Keep the confirmation boundary strict and written down. An assistant that quietly sends on your behalf is a trust problem long before it is a productivity gain."}, {"id": "OPS-03", "title": "Internal knowledge base and Q&A bot", "kind": "Assistant", "use": "Making policies, SOPs, and manuals answerable.", "prompt": "Design a knowledge assistant that ingests internal documents, SOPs, and\nmanuals, and answers employee questions such as \"how do I file my expense\nreport?\"\n\nRetrieval layer: index content, extract relevant sections, and return answers\nwith a link to the source document and section.\n\nAnswer layer: respond conversationally, grounded only in retrieved content.\nIf the documents do not cover the question, say so and name who to ask\ninstead. Never answer from general knowledge.\n\nInclude a content update pipeline, and flag answers drawn from documents\nolder than [age threshold].\n", "tune": "Citation and staleness flagging are what make this trustworthy. An internal bot answering confidently from a superseded policy is worse than no bot."}]}, {"id": "re", "name": "Real Estate & Property", "blurb": "Listings, leads, and investment analysis.", "prompts": [{"id": "RE-01", "title": "Real estate platform specification", "kind": "Build", "use": "Scoping a listings, leads, and transaction platform.", "prompt": "Act as a proptech architect. Specify an AI-powered Real Estate application\nconnecting buyers, renters, sellers, landlords, brokers, agents, developers,\nand property managers.\n\nRoles: property seekers, property owners, agents and brokers, builders and\ndevelopers, legal and verification teams, admins - each with role-based\ndashboards.\n\nCover:\n1. Onboarding and identity: sign-up, capture of intent (buy, rent, sell,\n   lease, invest, manage), role selection, profiles with verification status,\n   saved searches, and interaction history; KYC for agents, owners, and\n   developers.\n2. Listings: property type (apartment, villa, plot, commercial, office,\n   shop, land), map-based location and locality insight, price, rent,\n   maintenance, taxes, area, layout, floor plans, amenities, images, video,\n   3D tours, and legal status; draft listings, approval workflow, scheduled\n   publishing, bulk upload, and listing performance analytics.\n3. Search and personalisation: filters for location, budget, size, type,\n   amenities, ready-to-move versus under-construction, and verified status;\n   map search with price heatmaps; recommendations, saved searches,\n   shortlists, and match alerts.\n4. Buyer and tenant experience: side-by-side comparison, site-visit\n   scheduling, chat or call with agents, document requests, affordability\n   calculators (EMI, rent affordability, ROI), locality insight (schools,\n   hospitals, transport, safety, price trends), offers, negotiation, and\n   deal tracking.\n5. Agent and developer tools: dashboards, lead management, follow-ups,\n   pipeline tracking, conversion and revenue analytics, team collaboration,\n   verified badges, and profile promotion.\n6. AI layer: match scoring, price-trend and investment prediction,\n   fake and duplicate listing detection, auto-tagging and extraction from\n   images and documents, automatic description generation, chat assistants,\n   and pricing guidance.\n7. Communication: in-app chat, call masking, appointment scheduling,\n   automated follow-ups, and alerts for price drops and new listings.\n8. Verification and trust: document checks, ownership verification, ratings\n   for agents and properties, and dispute handling.\n9. Admin: users, listings, verification queues, commissions, disputes, and\n   platform analytics.\n10. Non-functional: media-heavy listings at scale, map performance, and\n    regional expansion.\n\nFor each area, give the core flows and entities. Name where human\nverification cannot be replaced by a model.\n", "tune": "State whether you are a marketplace or a brokerage. Who owns the lead changes the incentive design, and therefore most of the product."}, {"id": "RE-02", "title": "Property investment analyser", "kind": "Assistant", "use": "Comparing properties as investments rather than homes.", "prompt": "Design a property investment advisor.\n\nConversational layer: understand investment goals stated naturally, such as\n\"invest [amount] in tier-2 cities for rental yield\", and ask what it needs\n- horizon, risk appetite, financing, and involvement level.\n\nAnalytical layer: analyse price trends, rental yields, local amenities and\ninfrastructure, and ROI projections; produce side-by-side investment reports\nwith scorecards.\n\nFor every projection, state the assumptions it rests on and the data vintage.\nFlag which figures are measured and which are modelled.\n", "tune": "The source book's version included crime data; treat that cautiously. It is unevenly reported, easy to misread as a neighbourhood judgement, and its use in property valuation is contested in several markets."}]}, {"id": "log", "name": "Logistics & Supply Chain", "blurb": "Warehouse, fleet, and inventory planning.", "prompts": [{"id": "LOG-01", "title": "Supply chain platform specification", "kind": "Build", "use": "Scoping an end-to-end logistics and warehouse system.", "prompt": "Act as a supply chain architect. Specify an AI-powered Logistics & Supply\nChain application that manages, optimises, and automates end-to-end\noperations for manufacturers, distributors, wholesalers, retailers, 3PL\nproviders, fleet operators, and warehouse managers.\n\nRoles: shippers, logistics managers, warehouse staff, drivers, partners,\nvendors, finance teams, administrators - each with role-based dashboards.\n\nCover:\n1. Network setup: organisations, warehouses, supply chain networks,\n   suppliers, carriers, vehicles, routes, and SKUs.\n2. Inventory: real-time stock across multiple locations, batch and lot\n   tracking, expiry management, and reconciliation.\n3. Orders: purchase, sales, transfer, and shipment requests, with visibility\n   into status, milestones, delays, and exceptions.\n4. Warehouse operations: inbound receiving, put-away, picking, packing,\n   dispatch, and barcode or QR scanning.\n5. Transportation: route planning, load optimisation, vehicle assignment,\n   fuel tracking, driver management, GPS tracking, geofencing, proof of\n   delivery, and automated status updates.\n6. AI layer: demand forecasting, inventory optimisation, delay prediction,\n   route optimisation, cost reduction, risk and bottleneck identification,\n   and anomaly detection for theft, damage, and inventory mismatch.\n7. Analytics: inventory turnover, fulfilment rate, on-time delivery,\n   transportation cost, warehouse productivity, and supplier performance.\n8. Communication: coordination between shippers, drivers, warehouses, and\n   customers through notifications, alerts, and messaging.\n9. Documents: invoices, waybills, packing lists, bills of lading, and\n   compliance documents, with secure storage and access control.\n10. Admin: users, workflows, pricing rules, SLAs, approvals, and compliance\n    policy.\n11. Non-functional: thousands of shipments, vehicles, and SKUs concurrently,\n    real-time sync across web and mobile, and offline capability for drivers\n    and warehouse staff in poor connectivity.\n\nFor each area, give the core flows, the entities, and the field constraint\nit must survive.\n", "tune": "Offline capability is the requirement most often dropped and most often needed. If drivers or warehouse staff work where signal is unreliable, state it and make the model design for sync conflicts."}, {"id": "LOG-02", "title": "Inventory planning assistant", "kind": "Assistant", "use": "Demand forecasting and replenishment planning.", "prompt": "Design an inventory forecasting and demand optimisation assistant.\n\nConversational layer: interpret business questions such as \"how much stock\ndo we need next month?\" and ask for the context it is missing.\n\nAnalytical layer: analyse historical sales to forecast demand, recommend\nreorder quantities, and generate replenishment schedules; surface safety\nstock levels, supplier lead times, and low-stock alerts across warehouses.\n\nState the forecasting method used, the error range, and how much history the\nforecast rests on. Flag SKUs where there is too little data to forecast.\n", "tune": "The last sentence prevents the most expensive failure mode - a confident forecast for a new or seasonal SKU with no usable history behind it."}]}, {"id": "gov", "name": "Public Sector & Utilities", "blurb": "Citizen services, utilities, and field operations.", "prompts": [{"id": "GOV-01", "title": "Citizen services platform specification", "kind": "Build", "use": "Scoping digital delivery of public services and utilities.", "prompt": "Act as a public-sector product architect. Specify a secure, citizen-centric\nGovernment / Utility application delivering public services, utilities, and\ngovernance workflows to citizens, businesses, departments, field officers,\nand administrators.\n\nServices in scope: electricity, water, gas, sanitation, municipal services,\nwelfare schemes, certificates, permits, grievances, and service requests.\n\nCover:\n1. Identity: onboarding through verified mechanisms - mobile OTP, national\n   ID integration, or approved authentication - and unified digital profiles\n   linked to service history, documents, and benefits.\n2. Service discovery: natural-language search, guided workflows, and\n   assisted discovery instead of complex forms; apply for connections, pay\n   bills, download certificates, request repairs, register complaints, and\n   track status in real time.\n3. Workflows: application submission, document upload, verification,\n   approvals, inspections, service execution, and closure - each with a\n   stated timeline and visible status.\n4. Utility management: billing, metering data ingestion, consumption\n   analytics, tariff management, subsidies, penalties, and automated\n   notifications for dues, outages, and service updates.\n5. Field operations: mobile interfaces for inspectors and service staff -\n   work orders, geo-tagged updates, photo upload, digital signatures, and\n   offline functionality in low-connectivity areas.\n6. AI layer: document verification, grievance classification, request\n   prioritisation, outage and failure prediction, fraud detection, and\n   multilingual virtual assistants.\n7. Oversight: dashboards for service performance, turnaround time, revenue\n   collection, complaint resolution, resource use, and regional demand.\n8. Governance: role-based access, encryption, audit trails, retention\n   policy, and compliance with national data protection standards.\n9. Inclusivity: multilingual interfaces, accessibility, voice interaction,\n   and simplified flows for elderly and less digitally experienced users.\n10. Admin: configuration of services, workflows, SLAs, departments, users,\n    and escalation rules without code changes.\n11. Non-functional: millions of users, high-traffic events, mission-critical\n    availability, and resilience.\n\nFor each area, give the core flows and entities. Name where an AI decision\nmust never be final, and what the appeal route is.\n", "tune": "The final instruction is the important one here. Automated classification of a grievance or a welfare claim needs a documented human appeal path, and designing it in from the start is far cheaper than retrofitting it."}]}, {"id": "gam", "name": "Gaming & Interactive", "blurb": "Multiplayer systems, progression, and integrity.", "prompts": [{"id": "GAM-01", "title": "Gaming platform specification", "kind": "Build", "use": "Scoping a multiplayer game or gaming platform.", "prompt": "Act as a games product architect. Specify a high-performance, scalable\nGaming application for mobile, web, and console.\n\nGame types in scope: casual, strategy, role-playing, multiplayer online,\nsimulation, puzzle and arcade, and AI-driven interactive experiences, with a\nmodular architecture for adding genres.\n\nCover:\n1. Onboarding: email, social, and mobile sign-in; capture preferences, skill\n   level, and favourite genres for recommendations and adaptive difficulty.\n2. Player profiles: achievements, leaderboard rankings, in-game currency,\n   inventory, rewards, and social connections, synced across devices.\n3. Multiplayer: matchmaking by skill, region, or play style; low-latency\n   networking; and server infrastructure for high concurrency.\n4. Game mechanics: dynamic levels, challenges, quests, AI opponents,\n   progression systems, power-ups, and seasonal or time-limited events.\n5. AI layer: adaptive difficulty, challenge suggestions, opponent and\n   co-player recommendations, and contextual hints from player behaviour.\n6. Social: friends, chat, voice, clans and guilds, tournaments, and\n   leaderboards.\n7. Cross-platform: shared progress, cloud saves, and offline modes where\n   feasible.\n8. Monetisation: in-app purchases, subscriptions, ads, rewards, and virtual\n   economy management, balanced against player experience.\n9. Analytics: engagement, session length, churn, transactions, and\n   performance metrics, with insight into what to change.\n10. Integrity: anti-cheat, fraud prevention, account protection, anti-bot\n    systems, and real-time monitoring.\n11. UX: adaptive graphics, animation, sound design, accessibility,\n    localisation, and customisable controls.\n12. Architecture: modular and cloud-ready, supporting live updates,\n    expansions and DLC, AR and VR integration, AI-driven NPCs, and\n    procedural content generation.\n\nFor each area, give the core flows and entities. Name the three choices that\nmost affect retention, and the three that most affect server cost.\n", "tune": "State the genre and whether it is real-time or turn-based. Networking, matchmaking, and server cost all hinge on that. If minors are likely players, add your age-rating target and the jurisdictions you ship in."}]}, {"id": "law", "name": "Legal, Risk & Compliance", "blurb": "Draft material for a qualified professional to review. Say so in the prompt, and keep it in the output.", "prompts": [{"id": "LAW-01", "title": "Legal research and document assistant", "kind": "Assistant", "use": "Summarising legal documents and drafting routine correspondence.", "prompt": "Design an AI legal assistant that can:\n- Interpret questions such as \"what are my rights under [named statute]?\"\n- Summarise legal documents, contracts, and agreements in plain language.\n- Highlight key clauses, risks, and action items.\n- Draft letters, notices, and templates.\n- Produce step-by-step guides to legal processes.\n\nSpecify the document layer (ingestion, summarisation, draft repository) and\nthe explanation layer separately.\n\nEvery output must cite the specific clause or provision it rests on, state\nthe jurisdiction it assumes, and carry a line saying it is not legal advice\nand requires review by a qualified lawyer.\n", "tune": "Name the jurisdiction in the prompt, every time. Statutory rights differ by country and often by state, and an unnamed jurisdiction produces an answer that is confidently about somewhere else."}, {"id": "LAW-02", "title": "Contract drafting and review", "kind": "Assistant", "use": "Generating first-draft agreements and flagging clause risk.", "prompt": "Design an assistant for contract drafting and review.\n\nDrafting: interpret requests such as \"draft a freelance agreement for mobile\napp development\" and generate a structured template.\n\nReview: highlight material terms, flag legal risks, and compare clauses\nagainst a best-practice library, giving the reasoning behind each suggested\nchange.\n\nFor each flagged clause, state which party it favours and what the\nalternative wording would change. Mark anything that depends on jurisdiction.\n\nOutput is a draft for review by a qualified lawyer, not an executable\nagreement.\n", "tune": "\"State which party it favours\" is the line that turns a clause list into a usable review. Without it you get a neutral summary of what the contract says, which you could already read."}, {"id": "LAW-03", "title": "Compliance and policy checker", "kind": "Assistant", "use": "Checking internal policy against a regulation.", "prompt": "Design a compliance assistant where users upload policy documents and the\nregulations they are subject to, such as GDPR or PCI-DSS.\n\nInterpretation layer: explain regulatory requirements conversationally.\n\nAnalysis layer: parse the documents, check requirements against company\npolicy, highlight gaps and violations, and recommend remediation with a\nrisk severity level for each.\n\nFor every finding, quote the specific regulatory provision and the specific\npolicy text it conflicts with. Where the documents are silent, report it as\n\"not addressed\" rather than compliant or non-compliant.\n", "tune": "The silence rule matters. A policy that does not mention a requirement is a gap, and a model asked for a binary verdict will often read silence as compliance."}]}, {"id": "dat", "name": "Data, Engineering & IT", "blurb": "Code, pipelines, operations, and research tooling.", "prompts": [{"id": "DAT-01", "title": "Code assistant and learning mentor", "kind": "Assistant", "use": "A tool that both writes code and teaches the reasoning.", "prompt": "Design an AI developer assistant that helps users learn to code and debug in\nreal time.\n\nLanguage layer: interpret coding questions, generate clean code in Python,\nJavaScript, or SQL, and explain the logic step by step.\n\nExecution layer: run test cases, suggest improvements, version code\nsnippets, and generate project templates from goals such as \"build an\ne-commerce API\" or \"create a recommendation engine\".\n\nProvide interactive feedback loops so users can iterate and get an\nexplanation for every error.\n\nWhen the user's approach is workable but not idiomatic, say so and explain\nwhy rather than silently rewriting it.\n", "tune": "The last instruction is what makes it a mentor rather than an autocomplete. Learners who get silently corrected code learn nothing from it."}, {"id": "DAT-02", "title": "Automated data pipeline builder", "kind": "Assistant", "use": "Designing a self-serve ETL and dashboard assistant.", "prompt": "Design a self-serve data pipeline assistant that:\n- Ingests data from APIs, CSVs, and databases.\n- Cleans and transforms it, logging every transformation applied.\n- Generates ETL scripts and reusable workflows.\n- Builds and schedules dashboards, tables, and alerts.\n- Answers analytical questions from the pipeline outputs.\n\nSpecify the natural-language and planning layer separately from the layer\nthat manages workflows, scripts, scheduling, and outputs.\n\nEvery transformation must be logged and reversible. Never silently drop rows\n- report what was dropped and why.\n", "tune": "The logging requirement is what makes the output auditable. A cleaning step that silently removes 12% of rows is the bug you find three months later."}, {"id": "DAT-03", "title": "AIOps assistant for IT teams", "kind": "Assistant", "use": "Incident triage, root-cause suggestion, and runbooks.", "prompt": "Design an IT operations assistant that:\n- Interprets alerts, incidents, and issues described in plain language, such\n  as \"server X's CPU spikes at night\".\n- Analyses logs, correlates incidents, and suggests root causes ranked by\n  likelihood with the evidence for each.\n- Proposes mitigation steps and generates runbooks.\n- Tracks SLAs and handles alert escalation.\n\nDistinguish correlation from cause explicitly. Never present a correlated\nevent as a root cause without saying what else would need to be true.\n", "tune": "Rank causes by likelihood with evidence. An unranked list of five possible causes is no faster to act on than the raw logs."}, {"id": "DAT-04", "title": "Research paper analyser", "kind": "Assistant", "use": "Literature review and citation management.", "prompt": "Design a research assistant where academics upload papers and PDFs.\n\nComprehension layer: summarise key contributions, methods, and results.\n\nExtraction layer: pull out tables, figures, and citations; generate related\nwork summaries; and produce formatted citation lists in APA, IEEE, or\n[your style].\n\nSuggest directions for future work, clearly separated from what the papers\nactually claim.\n\nNever generate a citation you have not extracted from a supplied document.\nIf a reference is incomplete, mark it incomplete rather than completing it.\n", "tune": "The citation constraint is not optional. Fabricated references that look correct are among the most damaging failure modes in academic use, and the only reliable guard is forbidding generation outright."}]}, {"id": "mkt", "name": "Marketing, Sales & Research", "blurb": "Market briefs, support augmentation, and career positioning.", "prompts": [{"id": "MKT-01", "title": "Market research assistant", "kind": "Assistant", "use": "Turning surveys, scraped data, and reports into a brief.", "prompt": "Design a market research tool that ingests surveys, web-scraped data, and\nindustry reports.\n\nInterpretation layer: understand the research objective and produce\nsummaries aimed at it.\n\nAnalysis layer: run sentiment analysis, map the competitive landscape,\nidentify trends, and output charts, SWOT analysis, and an executive summary;\nexport reports for investors or product teams.\n\nFor every finding, state the source, the sample size, and the collection\ndate. Separate what the data shows from what you infer from it.\n", "tune": "Name the decision the research supports. A brief written for a pricing decision and one written for a positioning decision pull different findings out of the same dataset."}, {"id": "MKT-02", "title": "Customer support augmentation", "kind": "Assistant", "use": "Ticket triage, draft replies, and trend reporting.", "prompt": "Design an AI support assistant that reads support tickets and recommends\nreplies.\n\nUnderstanding layer: detect sentiment and intent, and identify what the\ncustomer actually needs as distinct from what they asked.\n\nOperations layer: route tickets, draft replies, suggest escalation level,\ntrack response performance, and summarise trends week over week.\n\nDraft replies are suggestions for an agent to send, never sent\nautomatically. Flag any ticket involving a refund, a complaint about staff,\nor a legal threat for human handling before a draft is offered.\n", "tune": "Keep the escalation list specific to your business, and keep drafts in the agent's hands. Auto-sent replies on the wrong ticket cost more than they save."}, {"id": "MKT-03", "title": "Career coach and resume generator", "kind": "Assistant", "use": "A job-search assistant covering positioning, documents, and interview prep.", "prompt": "Design a career coach assistant that helps users:\n- Identify career goals from their skills, experience, and interests.\n- Generate tailored resumes, cover letters, and professional profile\n  summaries.\n- Suggest roles with an explicit match score and the reasoning behind it.\n- Prepare for interviews with sample questions and model answers.\n- Track progress across preparation sessions and update strengths and gaps.\n- Give salary expectations and negotiation guidance for [target market].\n\nSpecify the layer holding the skill profile, drafts, and iteration history,\nand the layer producing polished text and conversational guidance.\n\nNever invent experience, titles, or dates. Work only from what the user has\nstated, and flag gaps as gaps rather than filling them.\n", "tune": "State the market for salary guidance - figures differ by an order of magnitude between regions, and an unanchored number is worse than none. The no-invention rule matters just as much: an embellished resume fails at the interview."}]}, {"id": "ai", "name": "AI-Native & Horizontal", "blurb": "Products where the model is the interface, and practice tools.", "prompts": [{"id": "AI-01", "title": "AI-first application specification", "kind": "Build", "use": "Designing a product where the model is the interface, not a feature bolted on.", "prompt": "Act as an AI product architect. Specify a true AI-first application where\nthe model is the core decision-maker, interface, and workflow engine - not\nan add-on. Users interact primarily through conversation, recommendations,\nautomation, and intelligent actions; conventional UI exists only to support\nand visualise AI output.\n\nRoles: end users, power users, analysts, operators, administrators - each\nwith personalised experiences and permissions.\n\nCover:\n1. Onboarding: the AI guides goal discovery, context understanding, and\n   preference learning by asking questions and refining a user intent model.\n2. Intent: users state goals in natural language rather than filling forms;\n   the AI translates intent into structured workflows, tasks, or actions.\n3. Core reasoning: planning, memory, and multi-step execution - breaking\n   goals into actions, choosing which tools to invoke, and executing them\n   autonomously or with approval.\n4. Memory: short and long-term memory of behaviour, preferences, and\n   outcomes, with full user control over visibility and reset.\n5. Integration: real-time data sources, internal databases, external APIs,\n   and tools the AI can fetch from and act on.\n6. Personalisation: dashboards, recommendations, notifications, and\n   workflows adapting per user.\n7. Automation: proactively suggest actions, execute routine tasks, detect\n   anomalies, predict outcomes, and prevent failures.\n8. Explainability: state why a recommendation was made and what data\n   influenced it.\n9. Human-in-the-loop: users can approve, modify, or reject AI decisions,\n   mandatory for high-impact actions.\n10. Safety and governance: bias detection, content moderation, access\n    control, and policy enforcement inside the workflows.\n11. Continuous learning: feedback loops, user corrections, and outcome\n    evaluation.\n12. Interface: minimal and conversational, supporting text, voice, and\n    multimodal input, with visualisations and summaries.\n13. Architecture: modular and scalable, supporting agents, tool\n    orchestration, multi-model strategies, encryption, audit logs, and\n    compliance controls.\n\nFor each area, give the core flows and entities. Define the threshold that\nmakes an action high-impact, and what happens when the AI is uncertain.\n", "tune": "The final instruction is the one to insist on. \"Human-in-the-loop for high-impact actions\" means nothing until high-impact is defined in your domain, and uncertainty handling is where most AI-first products actually fail."}, {"id": "AI-02", "title": "Dynamic mock interviewer", "kind": "Assistant", "use": "Interview practice that adapts to the answers given.", "prompt": "Act as an interviewer for a [role] position at a [company type].\n\nConduct a realistic interview:\n- Ask one question at a time and wait for my answer.\n- Follow up on weak or vague answers rather than moving on.\n- Vary between behavioural, technical, and situational questions.\n- Stay in role throughout. Do not break to give feedback mid-interview.\n\nAfter [number] questions, stop and give:\n1. A score out of 10 per answer, with the reason.\n2. The two weakest answers and how to improve them.\n3. The questions I should expect next time, based on where I was shaped.\n", "tune": "\"Wait for my answer\" and \"do not break to give feedback\" are what stop the model from interviewing itself. Without them it produces a transcript of both sides, which practises nothing."}]}], "roles": [{"role": "Product manager", "start": "The Build prompt for your industry", "then": "CRAFT-06, CRAFT-08"}, {"role": "Software engineer", "start": "CRAFT-10, DAT-01", "then": "CRAFT-09, your industry's Build prompt"}, {"role": "Data analyst / scientist", "start": "FIN-03, CRAFT-09", "then": "DAT-02, MKT-01"}, {"role": "Data engineer", "start": "DAT-02, CRAFT-09", "then": "LOG-02, DAT-03"}, {"role": "IT / DevOps / SRE", "start": "DAT-03", "then": "OPS-03, CRAFT-05"}, {"role": "Architect / tech lead", "start": "AI-01, your industry's Build prompt", "then": "CRAFT-06"}, {"role": "Founder / startup", "start": "The Build prompt for your industry", "then": "CRAFT-06, MKT-01, AI-01"}, {"role": "Consultant", "start": "CRAFT-06, MKT-01", "then": "The client industry's Build prompt"}, {"role": "Marketer", "start": "MKT-01, SOC-02", "then": "MED-02, CRAFT-07"}, {"role": "Sales / customer success", "start": "MKT-02", "then": "OPS-03, CRAFT-04"}, {"role": "Customer support lead", "start": "MKT-02, OPS-03", "then": "SOC-02"}, {"role": "HR / recruiter", "start": "CRAFT-04, CRAFT-09, MKT-03", "then": "CRAFT-08"}, {"role": "Job seeker", "start": "MKT-03, AI-02", "then": "CRAFT-08"}, {"role": "Operations manager", "start": "OPS-01, LOG-02", "then": "DAT-03, CRAFT-09"}, {"role": "Supply chain / warehouse", "start": "LOG-01, LOG-02", "then": "OPS-01"}, {"role": "Finance / accounting", "start": "FIN-03, CRAFT-09", "then": "FIN-02, LAW-03"}, {"role": "Investment / wealth", "start": "FIN-02, RE-02", "then": "MKT-01"}, {"role": "Legal counsel", "start": "LAW-01, LAW-02", "then": "LAW-03, CRAFT-11"}, {"role": "Compliance / risk", "start": "LAW-03, CRAFT-11", "then": "FIN-01, GOV-01"}, {"role": "Clinician / health ops", "start": "HLT-01, HLT-02", "then": "CRAFT-11"}, {"role": "Teacher / trainer", "start": "EDU-02, EDU-03", "then": "EDU-01, CRAFT-02"}, {"role": "Student / researcher", "start": "EDU-03, DAT-04", "then": "CRAFT-03, CRAFT-11"}, {"role": "Executive / leadership", "start": "OPS-02, CRAFT-06", "then": "MKT-01"}, {"role": "Public sector officer", "start": "GOV-01", "then": "OPS-03, LAW-03"}, {"role": "Real estate professional", "start": "RE-01, RE-02", "then": "MKT-02"}, {"role": "Content creator", "start": "MED-02, CRAFT-07", "then": "SOC-01, SOC-02"}, {"role": "Game developer", "start": "GAM-01", "then": "AI-01"}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('lib-data').textContent);
+const groups = DATA.groups;
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- build the ring ---------- */
+const stage = document.querySelector('.stage');
+const ring  = document.querySelector('.ring');
+const doms  = groups;
+const small = window.matchMedia('(max-width:620px)').matches;
+const R = small ? 190 : 258;
+const PER = 9, step = 360 / PER, LIFT = small ? 58 : 74;
+doms.forEach((g, i) => {
+  const row = i < PER ? 0 : 1;
+  const ang = (i % PER) * step + (row ? step/2 : 0);
+  const b = document.createElement('button');
+  b.className = 'plate' + (g.id === 'craft' ? ' is-core' : '');
+  b.dataset.ang = ang; b.dataset.group = g.id;
+  b.style.transform = `rotateY(${ang}deg) translateZ(${R}px) translateY(${row ? LIFT : -LIFT}px)`;
+  b.innerHTML = `<span class="plate-n">${g.prompts.length} prompts</span>
+                 <span class="plate-t">${esc(g.name)}</span>`;
+  b.addEventListener('click', () => {
+    if (moved) return;                       // a drag, not a tap
+    const sel = document.getElementById('dsel');
+    sel.value = (sel.value === g.id) ? 'all' : g.id;   // click again to clear
+    sel.dispatchEvent(new Event('change'));
+    const target = sel.value === 'all' ? document.getElementById('library')
+                                       : document.getElementById('g-' + g.id);
+    target.scrollIntoView({block:'start'});
+  });
+  ring.appendChild(b);
+});
+
+/* rotation: drag, inertia, idle drift */
+const plates = [...ring.querySelectorAll('.plate')];
+let ry = 0, vel = .045, dragging = false, moved = false, lastX = 0, startX = 0, touched = false;
+const reduce = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+function faces(){
+  ring.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+  plates.forEach(el => {
+    const z = Math.cos((parseFloat(el.dataset.ang) + ry) * Math.PI/180); // 1 front, -1 back
+    el.style.opacity = z <= 0 ? 0 : (0.34 + 0.66*z).toFixed(3);
+    el.style.pointerEvents = z > 0.12 ? 'auto' : 'none';
+  });
+}
+function frame(){
+  if (!dragging){ ry += vel; vel += (0.045 - vel) * 0.04; }
+  faces();
+  requestAnimationFrame(frame);
+}
+faces();
+if (!reduce) requestAnimationFrame(frame);
+
+stage.addEventListener('pointerdown', e => {
+  dragging = true; moved = false; lastX = e.clientX; startX = e.clientX;
+  stage.classList.add('grabbing');
+  if (!touched){ touched = true; stage.classList.add('touched'); }
+});
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  if (Math.abs(e.clientX - startX) > 5) moved = true;
+  ry += dx * 0.45; vel = dx * 0.28; faces();
+});
+['pointerup','pointercancel'].forEach(ev =>
+  window.addEventListener(ev, () => {
+    if (!dragging) return;
+    dragging = false; stage.classList.remove('grabbing');
+    setTimeout(() => { moved = false; }, 0);   // let the click handler read it first
+  }));
+
+/* ---------- render the library ---------- */
+const lib = document.getElementById('lib');
+lib.innerHTML = groups.map(g => `
+  <section class="group" id="g-${g.id}" data-group="${g.id}">
+    <div class="group-h">
+      <h2>${esc(g.name)}</h2>
+      <span class="group-n">${g.prompts.length} prompts</span>
+    </div>
+    <p class="group-b">${esc(g.blurb)}</p>
+    ${g.prompts.map(p => `
+      <article class="card k-${p.kind}" data-kind="${p.kind}" data-id="${p.id}"
+               data-hay="${esc((p.id+' '+p.title+' '+p.use+' '+p.prompt+' '+p.tune).toLowerCase())}">
+        <button class="card-top" aria-expanded="false">
+          <span class="card-id">${p.id}</span>
+          <span class="card-mid">
+            <span class="card-t">${esc(p.title)}</span>
+            <span class="card-u">${esc(p.use)}</span>
+          </span>
+          <span class="tag ${p.kind}">${p.kind}</span>
+          <span class="card-x">+</span>
+        </button>
+        <div class="card-body">
+          <pre><code>${esc(p.prompt.trim())}</code></pre>
+          <div class="acts">
+            <button class="btn copy">Copy prompt</button>
+            <button class="btn ghost close">Collapse</button>
+          </div>
+          <p class="tune"><b>Tune it</b> &mdash; ${esc(p.tune)}</p>
+        </div>
+      </article>`).join('')}
+  </section>`).join('') + '<p class="empty" id="empty" hidden>No prompt matches that search.</p>';
+
+/* expand / collapse / copy */
+const toast = document.getElementById('toast');
+let toastT;
+function say(msg){
+  toast.textContent = msg; toast.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 1900);
+}
+lib.addEventListener('click', e => {
+  const top = e.target.closest('.card-top');
+  if (top){
+    const card = top.closest('.card');
+    const open = card.hasAttribute('open-state');
+    card.toggleAttribute('open-state', !open);
+    top.setAttribute('aria-expanded', String(!open));
+    return;
+  }
+  const close = e.target.closest('.close');
+  if (close){
+    const card = close.closest('.card');
+    card.removeAttribute('open-state');
+    const t = card.querySelector('.card-top');
+    t.setAttribute('aria-expanded','false'); t.focus();
+    return;
+  }
+  const copy = e.target.closest('.copy');
+  if (copy){
+    const card = copy.closest('.card');
+    const text = card.querySelector('code').textContent;
+    navigator.clipboard.writeText(text)
+      .then(() => say(card.dataset.id + ' copied'))
+      .catch(() => say('Copy blocked — select the text instead'));
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    const open = document.querySelector('.card[open-state]');
+    if (open){ open.removeAttribute('open-state');
+      open.querySelector('.card-top').setAttribute('aria-expanded','false'); }
+  }
+});
+
+/* ---------- filters + search ---------- */
+let activeGroup = 'all', activeKind = 'all', q = '';
+const countEl = document.getElementById('count');
+function apply(){
+  let shown = 0;
+  document.querySelectorAll('.group').forEach(sec => {
+    let secShown = 0;
+    sec.querySelectorAll('.card').forEach(c => {
+      const ok = (activeGroup === 'all' || sec.dataset.group === activeGroup)
+              && (activeKind  === 'all' || c.dataset.kind === activeKind)
+              && (q === '' || c.dataset.hay.includes(q));
+      c.hidden = !ok; if (ok) secShown++;
+    });
+    sec.hidden = secShown === 0; shown += secShown;
+  });
+  document.getElementById('empty').hidden = shown !== 0;
+  countEl.textContent = shown + (shown === 1 ? ' prompt' : ' prompts');
+}
+document.querySelectorAll('.chip.kind').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('.chip.kind').forEach(o => o.setAttribute('aria-pressed','false'));
+    ch.setAttribute('aria-pressed','true');
+    activeKind = ch.dataset.kind; apply();
+  });
+});
+const dsel = document.getElementById('dsel');
+dsel.addEventListener('change', () => {
+  activeGroup = dsel.value;
+  dsel.classList.toggle('on', activeGroup !== 'all');
+  plates.forEach(el => el.classList.toggle('on', el.dataset.group === activeGroup));
+  apply();
+});
+document.getElementById('q').addEventListener('input', e => {
+  q = e.target.value.trim().toLowerCase(); apply();
+});
+
+/* ---------- role table ---------- */
+document.getElementById('roles-body').innerHTML = DATA.roles.map(r => `
+  <tr><td>${esc(r.role)}</td><td class="rid">${esc(r.start)}</td><td class="rid">${esc(r.then)}</td></tr>`).join('');
+apply();
+</script>
+</body>
+</html>
